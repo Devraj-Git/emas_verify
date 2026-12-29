@@ -9,3 +9,4 @@ privatefiles/
 .pytest_cache/
 .coverage
 htmlcov/
+.admin_token.txt
