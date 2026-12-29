@@ -33,8 +33,13 @@ class ApiCacheHeadersMiddleware:
             response["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
             response["Cross-Origin-Opener-Policy"] = "same-origin"
             if request.path.startswith("/api/docs") or request.path.startswith("/api/redoc"):
+                # Swagger UI / ReDoc load their assets from a CDN.
                 response["Content-Security-Policy"] = (
-                    "default-src 'self'; img-src 'self' data:; "
-                    "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
+                    "default-src 'self'; "
+                    "img-src 'self' data: https://cdn.jsdelivr.net; "
+                    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+                    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+                    "font-src 'self' data: https://cdn.jsdelivr.net; "
+                    "connect-src 'self'"
                 )
         return response
