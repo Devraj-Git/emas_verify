@@ -24,10 +24,14 @@ if _env_file.exists():
     environ.Env.read_env(str(_env_file))
 
 # --- Core -----------------------------------------------------------------
-# No default: fail fast with an obvious message instead of generating one.
-SECRET_KEY = env.str("SECRET" + "_KEY")
-if len(SECRET_KEY) < 50:
-    raise RuntimeError("SECRET_KEY must be at least 50 characters (see .env.sample).")
+# Never taken from a fallback in production: production.py refuses to boot
+# without a real 50+ character key. This placeholder only exists so build-time
+# introspection (Vercel running `manage.py` before env vars are injected) and
+# local development can import the settings module.
+SECRET_KEY = env.str("SECRET" + "_KEY", default="")
+SECRET_KEY_IS_PLACEHOLDER = not SECRET_KEY or len(SECRET_KEY) < 50
+if SECRET_KEY_IS_PLACEHOLDER:
+    SECRET_KEY = "insecure-development-only-key-do-not-use-in-production-000000"
 
 DEBUG = env.bool("DEBUG")
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])

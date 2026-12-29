@@ -7,6 +7,11 @@ from .base import *  # noqa: F401,F403
 
 DEBUG = False
 
+if SECRET_KEY_IS_PLACEHOLDER:  # noqa: F405
+    raise RuntimeError(
+        "SECRET_KEY must be set in the environment (50+ random characters) for production."
+    )
+
 # Vercel sets VERCEL_URL to the deployment hostname (no scheme).
 _vercel_url = os.environ.get("VERCEL_URL")
 if _vercel_url:
@@ -14,12 +19,20 @@ if _vercel_url:
 if os.environ.get("VERCEL_PROJECT_PRODUCTION_URL"):
     ALLOWED_HOSTS.append(os.environ["VERCEL_PROJECT_PRODUCTION_URL"])  # noqa: F405
 
+# Any *.vercel.app host (production alias + preview deployments).
+if ".vercel.app" not in ALLOWED_HOSTS:  # noqa: F405
+    ALLOWED_HOSTS.append(".vercel.app")  # noqa: F405
+
 if not ALLOWED_HOSTS:  # noqa: F405
     raise RuntimeError("ALLOWED_HOSTS must be set in production.")
 
 # --- Database (Postgres) -------------------------------------------------
 # Serverless: prefer a single DATABASE_URL (Neon / Supabase / Vercel Postgres).
 DATABASE_URL = os.environ.get("DATABASE_URL")
+if not DATABASE_URL and not os.environ.get("DB_NAME"):
+    raise RuntimeError(
+        "Set DATABASE_URL (preferred) or the DB_* variables for production."
+    )
 if DATABASE_URL:
     DATABASES = {
         "default": dj_database_url.parse(
