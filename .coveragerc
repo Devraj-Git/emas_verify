@@ -1,0 +1,13 @@
+[run]
+source =
+    accounts
+    keys
+    verification
+    audit
+omit =
+    */migrations/*
+    */_devraj/*
+    */tests/*
+
+[report]
+show_missing = True

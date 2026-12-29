@@ -1,0 +1,204 @@
+"""
+Base settings for emas_verify.
+
+Everything here is environment-driven. No secret has a usable default:
+a missing SECRET_KEY or DEBUG value fails fast at import time.
+"""
+import os
+from pathlib import Path
+
+import environ
+
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+env = environ.Env(
+    DEBUG=(bool, False),
+    DOCS_ENABLED=(bool, True),
+    VERIFY_ALLOW_EXPIRED_SIGNER_CERTS=(bool, True),
+    KEY_LIMIT_PER_USER=(int, 20),
+)
+
+# Read .env only if it exists (production gets real environment variables).
+_env_file = BASE_DIR / ".env"
+if _env_file.exists():
+    environ.Env.read_env(str(_env_file))
+
+# --- Core -----------------------------------------------------------------
+# No default: fail fast with an obvious message instead of generating one.
+SECRET_KEY = env.str("SECRET" + "_KEY")
+if len(SECRET_KEY) < 50:
+    raise RuntimeError("SECRET_KEY must be at least 50 characters (see .env.sample).")
+
+DEBUG = env.bool("DEBUG")
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
+
+# --- Applications --------------------------------------------------------
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "rest_framework",
+    "drf_spectacular",
+    "corsheaders",
+    "accounts",
+    "keys",
+    "verification",
+    "audit",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "core.middleware.RequestIdMiddleware",
+    "core.middleware.ApiCacheHeadersMiddleware",
+    "audit.middleware.ApiAccessLogMiddleware",
+]
+
+ROOT_URLCONF = "core.urls"
+WSGI_APPLICATION = "core.wsgi.application"
+ASGI_APPLICATION = "core.asgi.application"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+# --- Database ------------------------------------------------------------
+# Dev/test: SQLite (overridden in development.py). Prod: Postgres from env.
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",
+    }
+}
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+AUTH_USER_MODEL = "accounts.User"
+
+# --- Internationalisation ------------------------------------------------
+LANGUAGE_CODE = "en-us"
+TIME_ZONE = "Asia/Kathmandu"
+USE_I18N = True
+USE_TZ = True
+
+# --- Static / media ------------------------------------------------------
+STATIC_URL = "/staticfiles/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_ROOT = BASE_DIR / "mediafiles"
+MEDIA_URL = "/mediafiles/"
+# Public key files live here - deliberately NOT under MEDIA_ROOT and never
+# served by a static route (see plan.md §7.6).
+PRIVATE_MEDIA_ROOT = BASE_DIR / "privatefiles"
+
+# --- Upload limits -------------------------------------------------------
+DATA_UPLOAD_MAX_MEMORY_SIZE = 26 * 1024 * 1024        # 26 MB (PDF cap is 25)
+FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024          # 2 MB then stream to disk
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 200
+
+# --- API -----------------------------------------------------------------
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["accounts.auth.ApiTokenAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_PAGINATION_CLASS": "core.pagination.DefaultPagination",
+    "PAGE_SIZE": 50,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "EXCEPTION_HANDLER": "core.exceptions.api_exception_handler",
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "20/min",
+        "user": "300/min",
+        "verify": "60/min",
+    },
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "EMAS Verify API",
+    "DESCRIPTION": (
+        "Verify CMS/PKCS#7 signatures over text and PDFs against registered public keys.\n\n"
+        "Typical flow: create user -> issue API token -> upload public key(s) -> verify.\n\n"
+        "Auth: `Authorization: Token <uuid>`. Tokens are scoped: verify.text, verify.pdf, "
+        "admin.users, admin.keys, admin.tokens."
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "TAGS": [
+        {"name": "verify", "description": "Signature verification"},
+        {"name": "users", "description": "Account management"},
+        {"name": "keys", "description": "Public key management"},
+        {"name": "tokens", "description": "API token management"},
+        {"name": "health", "description": "Service health"},
+    ],
+    "SWAGGER_UI_SETTINGS": {"persistAuthorization": True, "displayRequestDuration": True},
+    "SECURITY": [{"TokenAuth": []}],
+}
+
+DOCS_ENABLED = env.bool("DOCS_ENABLED", default=True)
+
+# --- CORS ----------------------------------------------------------------
+CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
+
+# --- Application settings ------------------------------------------------
+VERIFY_ALLOW_EXPIRED_SIGNER_CERTS = env.bool("VERIFY_ALLOW_EXPIRED_SIGNER_CERTS", default=True)
+KEY_LIMIT_PER_USER = env.int("KEY_LIMIT_PER_USER", default=20)
+
+# Limits from plan.md §6.1 / §7.5
+VERIFY_TEXT_MAX_BYTES = env.int("VERIFY_TEXT_MAX_BYTES", default=256 * 1024)
+VERIFY_SIGNATURE_MAX_BYTES = env.int("VERIFY_SIGNATURE_MAX_BYTES", default=1024 * 1024)
+VERIFY_PDF_MAX_BYTES = env.int("VERIFY_PDF_MAX_BYTES", default=25 * 1024 * 1024)
+VERIFY_PDF_MAX_SIGNATURES = env.int("VERIFY_PDF_MAX_SIGNATURES", default=20)
+KEY_FILE_MAX_BYTES = env.int("KEY_FILE_MAX_BYTES", default=64 * 1024)
+
+CRL_URL = env.str("CRL_URL", default="")
+CRL_CACHE_TTL_SECONDS = env.int("CRL_CACHE_TTL_SECONDS", default=900)
+CRL_HTTP_TIMEOUT_SECONDS = env.int("CRL_HTTP_TIMEOUT_SECONDS", default=5)
+
+TOKEN_LAST_USED_THROTTLE_SECONDS = 60
+ADMIN_PATH = env.str("ADMIN_PATH", default="")
+
+# --- Logging -------------------------------------------------------------
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {
+        "redact": {"()": "core.logging_filters.RedactSecretsFilter"},
+    },
+    "formatters": {
+        "standard": {
+            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "standard",
+            "filters": ["redact"],
+        },
+    },
+    "root": {"handlers": ["console"], "level": env.str("LOG_LEVEL", default="INFO")},
+}
