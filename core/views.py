@@ -1,12 +1,12 @@
+from django.conf import settings
 from django.http import JsonResponse
+from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
 
-@require_GET
-def service_index(request):
-    """Small JSON directory for the service root (the API lives under /api/v1/)."""
+def _index_payload(request):
     base = request.build_absolute_uri("/").rstrip("/")
-    return JsonResponse({
+    return {
         "service": "EMAS Verify",
         "version": "1.0.0",
         "docs": f"{base}/api/docs/",
@@ -22,4 +22,24 @@ def service_index(request):
             "me": f"{base}/api/v1/me/",
         },
         "auth": "Authorization: Token <uuid>",
+    }
+
+
+@require_GET
+def service_index(request):
+    """Developer documentation at `/`.
+
+    Browsers get the HTML page; API clients can ask for JSON with
+    `?format=json` or an `Accept: application/json` header.
+    """
+    wants_json = (
+        request.GET.get("format") == "json"
+        or "application/json" in request.headers.get("Accept", "")
+    )
+    if wants_json:
+        return JsonResponse(_index_payload(request))
+
+    return render(request, "service_docs.html", {
+        "base": request.build_absolute_uri("/").rstrip("/"),
+        "docs_enabled": getattr(settings, "DOCS_ENABLED", True),
     })
