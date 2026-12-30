@@ -307,61 +307,106 @@ footer.foot{border-top:1px solid var(--border);background:var(--bg-soft);padding
           <button class="tabbtn" role="tab" aria-selected="false" data-tab="php">PHP</button>
           <button class="tabbtn" role="tab" aria-selected="false" data-tab="cs">C#</button>
         </div>
-        <pre data-pane="sh">curl -X POST {{ base }}/api/v1/verify/text/ \
+        <pre data-pane="sh"># API_KEY is the key returned once by POST /api/v1/tokens/
+API_KEY="<your-api-key>"
+
+curl -X POST {{ base }}/api/v1/verify/text/ \
   -H "Authorization: Token $API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "text": "hello world",
     "signed_text": "MIIF...base64 CMS signature..."
   }'</pre>
-        <pre data-pane="py" style="display:none">import requests
+        <pre data-pane="py" style="display:none">import os
+import requests
+
+BASE = "{{ base }}/api/v1"
+API_KEY = os.environ["EMAS_API_KEY"]               # from POST /api/v1/tokens/
+SIGNED = open("signature.b64").read().strip()      # base64 CMS signature
 
 resp = requests.post(
-    "{{ base }}/api/v1/verify/text/",
-    headers={"Authorization": "«FREEPI_SECRET:SECRET_299»"},
-    json={"text": "hello world", "signed_text": "<base64>"},
+    f"{BASE}/verify/text/",
+    headers={"Authorization": f"Token {API_KEY}"},
+    json={"text": "hello world", "signed_text": SIGNED},
     timeout=30,
 )
-data = resp.json()
-print(data["valid"], data["results"][0])</pre>
-        <pre data-pane="js" style="display:none">const res = await fetch("{{ base }}/api/v1/verify/text/", {
+
+if resp.status_code != 200:                        # operational error
+    raise SystemExit(f"{resp.status_code}: {resp.text}")
+
+data = resp.json()                                 # 200 is always a verdict
+print("valid:", data["valid"])
+for result in data["results"]:
+    print(result["cert_name"], result["hash_ok"], result["signature_ok"], result["cert_ok"])</pre>
+        <pre data-pane="js" style="display:none">// Node 18+ (built-in fetch). In a browser, read the signature from a File input.
+import { readFile } from "node:fs/promises";
+
+const BASE = "{{ base }}/api/v1";
+const API_KEY = «key-from-tokens-endpoint»         // from POST /api/v1/tokens/
+const signedText = (await readFile("signature.b64", "utf8")).trim();
+
+const res = await fetch(`${BASE}/verify/text/`, {
   method: "POST",
   headers: {
-    Authorization: `Token ${process.env.EMAS_API_KEY}`,
+    Authorization: `Token ${API_KEY}`,
     "Content-Type": "application/json",
   },
-  body: JSON.stringify({ text: "hello world", signed_text: base64Signature }),
+  body: JSON.stringify({ text: "hello world", signed_text: signedText }),
 });
+
+if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`);
+
 const data = await res.json();
-console.log(data.valid, data.results[0]);</pre>
-        <pre data-pane="php" style="display:none">$ch = curl_init("{{ base }}/api/v1/verify/text/");
+console.log(data.valid, data.results);</pre>
+        <pre data-pane="php" style="display:none"><?php
+$apiKey = getenv('EMAS_API_KEY');                        // from POST /api/v1/tokens/
+$signed = trim(file_get_contents(__DIR__ . '/signature.b64'));
+
+$ch = curl_init("{{ base }}/api/v1/verify/text/");
 curl_setopt_array($ch, [
     CURLOPT_POST           => true,
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER     => [
-        "Authorization: «FREEPI_SECRET:SECRET_300»",
+        "Authorization: Token {$apiKey}",
         "Content-Type: application/json",
     ],
     CURLOPT_POSTFIELDS     => json_encode([
-        "text"        => "hello world",
-        "signed_text" => $base64Signature,
+        'text'        => 'hello world',
+        'signed_text' => $signed,
     ]),
 ]);
-$data = json_decode(curl_exec($ch), true);
+$body   = curl_exec($ch);
+$status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
 curl_close($ch);
-var_dump($data["valid"]);</pre>
-        <pre data-pane="cs" style="display:none">using var http = new HttpClient();
-http.DefaultRequestHeaders.Add("Authorization", "Token " + apiKey);
 
-var payload = new {
-    text = "hello world",
-    signed_text = base64Signature
-};
-var resp = await http.PostAsJsonAsync(
-    "{{ base }}/api/v1/verify/text/", payload);
-resp.EnsureSuccessStatusCode();
+if ($status !== 200) {
+    fwrite(STDERR, "HTTP {$status}: {$body}
+");
+    exit(1);
+}
 
-using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+$data = json_decode($body, true);
+var_dump($data['valid'], $data['results']);</pre>
+        <pre data-pane="cs" style="display:none">using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+
+var apiKey = Environment.GetEnvironmentVariable("EMAS_API_KEY");   // from POST /api/v1/tokens/
+var signed = File.ReadAllText("signature.b64").Trim();
+
+using var http = new HttpClient();
+http.DefaultRequestHeaders.Authorization =
+    new AuthenticationHeaderValue("Token", apiKey);
+
+var payload = JsonSerializer.Serialize(new { text = "hello world", signed_text = signed });
+var resp = await http.PostAsync(
+    "{{ base }}/api/v1/verify/text/",
+    new StringContent(payload, Encoding.UTF8, "application/json"));
+
+var body = await resp.Content.ReadAsStringAsync();
+if (!resp.IsSuccessStatusCode) throw new Exception($"{(int)resp.StatusCode}: {body}");
+
+using var doc = JsonDocument.Parse(body);
 Console.WriteLine(doc.RootElement.GetProperty("valid").GetBoolean());</pre>
       </div>
     </div>
@@ -436,11 +481,34 @@ Console.WriteLine(doc.RootElement.GetProperty("valid").GetBoolean());</pre>
       <code>Authorization</code> header.</p>
 
     <div class="codewrap">
-<pre>Authorization: Token 6f1d2c3b-8a44-4b21-9a0b-1c2d3e4f5a6b</pre>
+<pre>Authorization: Token 46300134a0734bfaadc9feebf520057c</pre>
     </div>
     <div class="note">The header prefix is case-insensitive: <code>Token</code> is the native
       format and <code>Bearer</code> is accepted as well for generic HTTP clients. The key
-      itself is 32 hexadecimal characters.</div>
+      itself is <strong>32 hexadecimal characters</strong> — it is not a UUID.</div>
+
+    <h3 style="margin:26px 0 10px;font-size:16px">Token ID vs token secret</h3>
+    <p class="sub">The response of <code>POST /tokens/</code> returns two different identifiers.
+      Do not mix them up:</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Field</th><th>Looks like</th><th>Used for</th></tr></thead>
+        <tbody>
+          <tr><td><code>id</code></td>
+              <td>UUID, e.g. <code>6f1d2c3b-8a44-4b21-9a0b-1c2d3e4f5a6b</code></td>
+              <td>The <strong>record</strong>: <code>DELETE /tokens/{id}/</code>, admin listing</td></tr>
+          <tr><td><code>token</code></td>
+              <td>32 hex chars, e.g. <code>46300134a0734bfaadc9feebf520057c</code></td>
+              <td>The <strong>secret</strong>: the value sent in <code>Authorization: Token …</code></td></tr>
+          <tr><td><code>token_prefix</code></td>
+              <td>First 8 chars of the secret</td>
+              <td>Identification only (shown in listings); <strong>cannot</strong> authenticate</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">Only <code>token</code> authenticates. <code>id</code> and
+      <code>token_prefix</code> are safe to log and display; the secret is shown once at creation
+      and stored only as a SHA-256 hash.</div>
 
     <h3 style="margin:26px 0 10px;font-size:16px">Scopes</h3>
     <div class="tablewrap">
@@ -502,16 +570,39 @@ Console.WriteLine(doc.RootElement.GetProperty("valid").GetBoolean());</pre>
             <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
             <tbody>
               <tr><td><code>valid</code></td><td>True only when every check passes</td></tr>
-              <tr><td><code>hash_ok</code></td><td>The digest matches the document supplied</td></tr>
+              <tr><td><code>hash_ok</code></td><td>The signed message digest equals the digest of the text / PDF supplied</td></tr>
               <tr><td><code>signature_ok</code></td><td>The signature verifies with the public key</td></tr>
-              <tr><td><code>cert_ok</code></td><td>Chain trusted and certificate valid at signing time</td></tr>
-              <tr><td><code>revoked</code></td><td>Certificate appears in the CRL, or the key was revoked here</td></tr>
-              <tr><td><code>cert_expired</code></td><td>Informational — the certificate is expired now</td></tr>
+              <tr><td><code>cert_ok</code></td><td>The signing certificate chains to a trusted issuer and is not revoked. An expired certificate is accepted for signatures that were produced while it was valid (controlled by <code>VERIFY_ALLOW_EXPIRED_SIGNER_CERTS</code>) — see the note below.</td></tr>
+              <tr><td><code>revoked</code></td><td>The certificate serial appears in the configured CRL, or the public key was revoked in this service</td></tr>
+              <tr><td><code>cert_expired</code></td><td>Informational — the certificate's <code>not_after</code> is in the past</td></tr>
               <tr><td><code>self</code></td><td>The token owner owns the signing key</td></tr>
             </tbody>
           </table>
         </div>
       </div>
+    </div>
+
+    <div class="note" style="margin-top:14px">
+      <strong>What is checked — and what is not.</strong>
+      Verification is cryptographic: the CMS digest is compared with the document
+      (<code>hash_ok</code>), the signature is validated with the registered public key
+      (<code>signature_ok</code>), and the certificate chain plus revocation status are
+      evaluated (<code>cert_ok</code> / <code>revoked</code>).
+      <br><br>
+      Not implemented: trusted-timestamp (RFC&nbsp;3161 / TSA) verification, OCSP, and long-term
+      validation (LTV). Revocation is checked against the configured CRL URL
+      (<code>CRL_URL</code>); if no CRL is configured, or it cannot be fetched, the response is
+      <code>revoked: false</code>.
+      <br><br>
+      A certificate whose validity window has passed stays accepted for signatures made while it
+      was valid (configurable with <code>VERIFY_ALLOW_EXPIRED_SIGNER_CERTS</code>), and the
+      response flags it with <code>cert_expired: true</code>.
+    </div>
+    <div class="note" style="margin-top:12px">
+      <strong>Signer privacy.</strong> By default the response includes the signer block
+      (<code>user_id</code>, <code>username</code>, <code>email</code>, <code>full_name</code>).
+      Add <code>?identity=minimal</code> to the verify request to receive only
+      <code>user_id</code>; the verification result itself is unchanged.
     </div>
 
     <h3 style="margin:26px 0 10px;font-size:16px">HTTP status codes</h3>
@@ -531,7 +622,32 @@ Console.WriteLine(doc.RootElement.GetProperty("valid").GetBoolean());</pre>
       </table>
     </div>
 
-    <h3 style="margin:26px 0 10px;font-size:16px">Error envelope</h3>
+    <h3 style="margin:26px 0 10px;font-size:16px">Error codes</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>HTTP</th><th>code</th><th>When</th></tr></thead>
+        <tbody>
+          <tr><td>400</td><td><code>invalid_request</code></td><td>Body failed validation (missing or invalid field)</td></tr>
+          <tr><td>400</td><td><code>invalid_base64</code></td><td><code>signed_text</code> is not valid base64</td></tr>
+          <tr><td>400</td><td><code>signature_parse_failed</code></td><td>The CMS / signature could not be parsed</td></tr>
+          <tr><td>400</td><td><code>text_too_large</code> · <code>payload_too_large</code> · <code>pdf_too_large</code></td><td>Size limits exceeded</td></tr>
+          <tr><td>400</td><td><code>not_a_pdf</code> · <code>too_many_signatures</code></td><td>PDF cannot be processed</td></tr>
+          <tr><td>400</td><td><code>invalid_key_file</code> · <code>key_file_too_large</code></td><td>Uploaded certificate bundle is not usable</td></tr>
+          <tr><td>400</td><td><code>key_limit_reached</code> · <code>weak_password</code></td><td>User limit / validation rules</td></tr>
+          <tr><td>400</td><td><code>verification_failed</code></td><td>The verification engine rejected the input</td></tr>
+          <tr><td>401</td><td><code>unauthorized</code> · <code>token_expired</code> · <code>token_revoked</code></td><td>Missing, invalid, expired or revoked API key</td></tr>
+          <tr><td>403</td><td><code>permission_denied</code></td><td>The API key lacks the required scope</td></tr>
+          <tr><td>404</td><td><code>public_key_not_found</code> · <code>user_not_found</code> · <code>key_not_found</code> · <code>not_found</code></td><td>The resource does not exist</td></tr>
+          <tr><td>405</td><td><code>method_not_allowed</code></td><td>HTTP method is not supported by the endpoint</td></tr>
+          <tr><td>409</td><td><code>public_key_revoked</code> · <code>key_revoked</code></td><td>The key exists but is revoked</td></tr>
+          <tr><td>409</td><td><code>serial_already_registered</code> · <code>key_in_use</code></td><td>Conflict while registering / deleting a key</td></tr>
+          <tr><td>429</td><td><code>throttled</code></td><td>Rate limit exceeded</td></tr>
+          <tr><td>500</td><td><code>internal_error</code> · <code>key_file_unreadable</code></td><td>Unexpected server failure — quote the <code>request_id</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+        <h3 style="margin:26px 0 10px;font-size:16px">Error envelope</h3>
     <div class="codewrap">
 <pre>{
   "error": {

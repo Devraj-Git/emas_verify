@@ -54,8 +54,51 @@
       .swagger-ui .btn.execute{background:var(--blue);border-color:var(--blue)}
       .swagger-ui .scheme-container{background:var(--soft);box-shadow:none;padding:14px 0}
       .swagger-ui .model-box{border-radius:6px}
-      .swagger-ui code{background:var(--soft);border-radius:4px}
-      .swagger-ui .markdown code, .swagger-ui .renderedMarkdown code{background:var(--blue-soft);color:#12327a}
+      /* --- code blocks: dark surface with a readable syntax palette --- */
+      .swagger-ui .microlight,
+      .swagger-ui pre.microlight,
+      .swagger-ui .highlight-code,
+      .swagger-ui .highlight-code > pre,
+      .swagger-ui .highlight-code pre{
+        background:#1E293B !important;
+        color:#E2E8F0 !important;
+        border:1px solid #0f172a;
+        border-radius:8px;
+      }
+      /* never paint a light background under dark code text */
+      .swagger-ui .microlight code,
+      .swagger-ui .highlight-code code,
+      .swagger-ui .highlight-code pre code,
+      .swagger-ui pre code{
+        background:transparent !important;
+        color:inherit !important;
+        border-radius:0;
+      }
+      /* highlight.js tokens used by Swagger UI */
+      .swagger-ui .hljs{background:#1E293B !important;color:#E2E8F0 !important}
+      .swagger-ui .hljs-attr,.swagger-ui .hljs-attribute,.swagger-ui .hljs-keyword,
+      .swagger-ui .hljs-property,.swagger-ui .hljs-title,
+      .swagger-ui .hljs-selector-tag{color:#93C5FD !important}
+      .swagger-ui .hljs-string,.swagger-ui .hljs-template-variable,
+      .swagger-ui .hljs-regexp{color:#86EFAC !important}
+      .swagger-ui .hljs-number{color:#FCD34D !important}
+      .swagger-ui .hljs-literal,.swagger-ui .hljs-built_in,
+      .swagger-ui .hljs-boolean,.swagger-ui .hljs-variable{color:#C4B5FD !important}
+      .swagger-ui .hljs-comment{color:#94A3B8 !important}
+      /* inline code inside prose descriptions stays light */
+      .swagger-ui .renderedMarkdown code,
+      .swagger-ui .markdown code{
+        background:var(--blue-soft) !important;
+        color:#12327a !important;
+        border-radius:4px;
+        padding:1px 5px;
+      }
+      /* response headers / url line readability */
+      .swagger-ui .request-url pre,
+      .swagger-ui .request-url .microlight{background:#1E293B !important;color:#E2E8F0 !important}
+      .swagger-ui .response-col_description pre{
+        background:#1E293B !important;color:#E2E8F0 !important;border-radius:8px
+      }
       .swagger-ui .download-contents{font-size:12px}
       .swagger-ui section.models{border-color:var(--line);border-radius:8px}
       .swagger-ui .models h4{color:var(--muted)}

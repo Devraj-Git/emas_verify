@@ -171,8 +171,21 @@ SPECTACULAR_SETTINGS = {
         "tryItOutEnabled": True,
         "defaultModelsExpandDepth": 1,
         "docExpansion": "list",
+        # dark syntax palette for JSON / curl blocks
+        "syntaxHighlight": {"activated": True, "theme": "obsidian"},
     },
-    "SECURITY": [{"TokenAuth": []}],
+    "SECURITY": [{"TokenAuth": []}, {"BearerAuth": []}],
+    "APPEND_COMPONENTS": {
+        "securitySchemes": {
+            "BearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "API key",
+                "description": "The same API key sent as `Authorization: Bearer <key>`. "
+                               "Swagger adds the `Bearer ` prefix for you.",
+            }
+        }
+    },
     "REDOC_UI_SETTINGS": {
         "hideDownloadButton": False,
         "expandResponses": "200,201",

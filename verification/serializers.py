@@ -26,7 +26,7 @@ class VerificationResultSerializer(serializers.Serializer):
     cert_name = serializers.CharField()
     hash_ok = serializers.BooleanField()
     signature_ok = serializers.BooleanField()
-    cert_ok = serializers.BooleanField(help_text="Chain valid and cert valid at signing time")
+    cert_ok = serializers.BooleanField(help_text="Chains to a trusted issuer and not revoked")
     revoked = serializers.BooleanField()
     cert_expired = serializers.BooleanField(help_text="Certificate is expired now")
 

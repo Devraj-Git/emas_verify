@@ -87,3 +87,17 @@ def test_requires_verify_text_scope(verify_only, chain, api):
     r = c.post("/api/v1/verify/text/",
                {"text": TEXT, "signed_text": chain.sign_text(TEXT)}, format="json")
     assert r.status_code == 403
+
+
+def test_identity_minimal_hides_signer_contact(api, chain):
+    import io
+    api["client"].post(f"/api/v1/users/{api['user'].id}/public-key/",
+                       {"file": io.BytesIO(chain.bundle())}, format="multipart")
+    full = api["client"].post("/api/v1/verify/text/",
+                              {"text": TEXT, "signed_text": chain.sign_text(TEXT)}, format="json")
+    minimal = api["client"].post("/api/v1/verify/text/?identity=minimal",
+                                 {"text": TEXT, "signed_text": chain.sign_text(TEXT)}, format="json")
+    assert full.status_code == minimal.status_code == 200
+    assert minimal.data["valid"] is True
+    assert set(minimal.data["owner"]) == {"user_id"}
+    assert "email" in full.data["owner"]

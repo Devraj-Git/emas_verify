@@ -58,3 +58,22 @@ def test_health_and_ready():
     ready = c.get("/api/v1/health/ready/")
     assert ready.status_code == 200
     assert ready.json() == {"status": "ready", "checks": {"database": "ok"}}
+
+
+def test_homepage_internal_anchors_resolve():
+    import re
+    html = APIClient().get("/").content.decode()
+    ids = set(re.findall(r'id="([^"]+)"', html))
+    hrefs = set(re.findall(r'href="#([^"]+)"', html))
+    missing = hrefs - ids
+    assert not missing, f"broken in-page anchors: {missing}"
+
+
+def test_homepage_examples_are_complete():
+    html = APIClient().get("/").content.decode()
+    assert '<span class="two">' in html or "two" in html
+    # no undefined JS token helper, no empty password example
+    assert "USER_TOKEN" not in html
+    assert '"password": ""' not in html
+    # quick start must define the key it uses
+    assert "API_KEY" in html

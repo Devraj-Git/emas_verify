@@ -1,4 +1,5 @@
-from drf_spectacular.utils import OpenApiExample, OpenApiResponse, extend_schema
+from drf_spectacular.utils import (OpenApiExample, OpenApiParameter, OpenApiResponse,
+                                   extend_schema)
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -90,6 +91,11 @@ def _token(request):
     return getattr(request, "auth", None)
 
 
+def _minimal_owner(request):
+    """`?identity=minimal` strips signer PII from the response (default: full)."""
+    return (request.query_params.get("identity") or "full").lower() in ("minimal", "min", "redacted")
+
+
 def _require(request, scope):
     token = _token(request)
     if token is None or not token.has_scope(scope):
@@ -119,6 +125,11 @@ class VerifyTextView(APIView):
             404: ERR_404, 409: ERR_409, 429: ERR_429,
         },
         examples=[SIGNED_TEXT_REQUEST, VALID_TEXT_EXAMPLE, INVALID_TEXT_EXAMPLE],
+        parameters=[OpenApiParameter(
+            "identity", str, OpenApiParameter.QUERY,
+            description="`full` (default) returns username/email/full_name of the signer; "
+                        "`minimal` returns only `user_id`.",
+        )],
     )
     def post(self, request):
         token = _require(request, "verify.text")
@@ -131,6 +142,7 @@ class VerifyTextView(APIView):
             user=request.user,
             token=token,
             ip=request.META.get("REMOTE_ADDR"),
+            minimal_owner=_minimal_owner(request),
         )
         return Response(body)
 
@@ -159,6 +171,11 @@ class VerifyPdfView(APIView):
             404: ERR_404, 409: ERR_409, 429: ERR_429,
         },
         examples=[VALID_PDF_EXAMPLE, UNSIGNED_PDF_EXAMPLE],
+        parameters=[OpenApiParameter(
+            "identity", str, OpenApiParameter.QUERY,
+            description="`full` (default) returns username/email/full_name of the signer; "
+                        "`minimal` returns only `user_id`.",
+        )],
     )
     def post(self, request):
         token = _require(request, "verify.pdf")
@@ -170,6 +187,7 @@ class VerifyPdfView(APIView):
             user=request.user,
             token=token,
             ip=request.META.get("REMOTE_ADDR"),
+            minimal_owner=_minimal_owner(request),
         )
         return Response(body)
 

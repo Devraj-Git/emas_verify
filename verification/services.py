@@ -47,7 +47,10 @@ def _meta():
     }
 
 
-def _owner(key):
+def _owner(key, minimal=False):
+    """Signer block. `minimal=True` keeps only the user id (privacy mode)."""
+    if minimal:
+        return {"user_id": key.user_id}
     return {"user_id": key.user_id, "username": key.user.username,
             "email": key.user.email, "full_name": key.user.full_name}
 
@@ -66,7 +69,8 @@ def _log(kind, *, user, token, serial, results, valid, key, started, ip,
     )
 
 
-def verify_text(*, text: str, signed_text: str, user, token=None, ip=None) -> dict:
+def verify_text(*, text: str, signed_text: str, user, token=None, ip=None,
+                minimal_owner=False) -> dict:
     started = _time.perf_counter()
     text_bytes = (text or "").encode("utf-8")
     if len(text_bytes) > settings.VERIFY_TEXT_MAX_BYTES:
@@ -99,13 +103,13 @@ def verify_text(*, text: str, signed_text: str, user, token=None, ip=None) -> di
         "kind": "text",
         **meta,
         "signer": {"serial": normalize_serial(serial), "subject": key.subject},
-        "owner": _owner(key),
+        "owner": _owner(key, minimal_owner),
         "self": bool(key.user_id == getattr(user, "id", None) and passed),
         "results": results,
     }
 
 
-def verify_pdf(*, pdf_bytes: bytes, user, token=None, ip=None) -> dict:
+def verify_pdf(*, pdf_bytes: bytes, user, token=None, ip=None, minimal_owner=False) -> dict:
     started = _time.perf_counter()
     if len(pdf_bytes) > settings.VERIFY_PDF_MAX_BYTES:
         raise ApiError("pdf_too_large", "The PDF is larger than the allowed limit.", 400)
@@ -140,7 +144,7 @@ def verify_pdf(*, pdf_bytes: bytes, user, token=None, ip=None) -> dict:
     out = []
     for idx, entry in enumerate(results):
         serial, key = resolved[idx] if idx < len(resolved) else resolved[-1]
-        out.append({**entry, "serial": serial, "owner": _owner(key)})
+        out.append({**entry, "serial": serial, "owner": _owner(key, minimal_owner)})
 
     owners = {e["owner"]["user_id"] for e in out}
     valid = bool(passed) and len(out) > 0
