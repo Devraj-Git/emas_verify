@@ -37,6 +37,7 @@ class VerificationLog(models.Model):
                              on_delete=models.SET_NULL, related_name="verification_logs")
     token_id = models.UUIDField(null=True, blank=True)
     kind = models.CharField(max_length=8, choices=KIND_CHOICES)
+    verification_id = models.CharField(max_length=40, blank=True, db_index=True)
     serial_number = models.CharField(max_length=64, blank=True)
     public_key = models.ForeignKey("keys.PublicKey", null=True, blank=True,
                                   on_delete=models.SET_NULL, related_name="verification_logs")

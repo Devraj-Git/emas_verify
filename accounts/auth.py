@@ -1,4 +1,8 @@
-"""Token authentication: `Authorization: Token <uuid4-hex>`."""
+"""API token authentication.
+
+Accepts both `Authorization: Token <key>` (native) and
+`Authorization: Bearer <key>` (compatibility with generic HTTP clients).
+"""
 import uuid
 
 from django.core.cache import cache
@@ -20,8 +24,12 @@ class ApiTokenAuthentication(BaseAuthentication):
             return None  # anonymous -> permission classes decide
 
         parts = header.split()
-        if len(parts) != 2 or parts[0] != self.keyword:
-            raise ApiError("unauthorized", "Authorization header must be: Token <key>.", 401)
+        if len(parts) != 2 or parts[0].lower() not in ("token", "bearer"):
+            raise ApiError(
+                "unauthorized",
+                "Authorization header must be: Token <key> (Bearer <key> is also accepted).",
+                401,
+            )
 
         secret = parts[1].strip()
 
@@ -72,5 +80,8 @@ class ApiTokenAuthenticationScheme(OpenApiAuthenticationExtension):
             "type": "apiKey",
             "in": "header",
             "name": "Authorization",
-            "description": 'Token-based authentication with prefix "Token " (e.g. `Token ab12...`).',
+            "description": (
+                'Send `Authorization: Token <key>` (preferred) or '
+                '`Authorization: Bearer <key>` — both are accepted.'
+            ),
         }

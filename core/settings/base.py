@@ -147,11 +147,20 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "SCHEMA_PATH_PREFIX": "/api/v1",
     "TAGS": [
-        {"name": "verify", "description": "Signature verification — text, PDF and serial lookup."},
-        {"name": "users", "description": "Signer accounts: register, list, update, password reset."},
-        {"name": "tokens", "description": "API keys: issue (secret shown once), list, revoke."},
-        {"name": "keys", "description": "Public certificate bundles (multi-key, revocable)."},
-        {"name": "health", "description": "Liveness probe."},
+        {"name": "Authentication & API Tokens", "description":
+            "Issue, list and revoke API tokens. The plaintext key is returned once, at creation."},
+        {"name": "User Management", "description":
+            "Signer accounts: register, list, update, password reset and identity."},
+        {"name": "Public Key Management", "description":
+            "Public certificate bundles. A user may hold many keys; every non-revoked key stays trusted."},
+        {"name": "PDF Verification", "description":
+            "Verify every signature field in a PDF document."},
+        {"name": "Text/CMS Verification", "description":
+            "Verify a CMS/PKCS#7 signature over plain text."},
+        {"name": "Verification Results", "description":
+            "Look up the registration status of a certificate serial number."},
+        {"name": "System Health", "description":
+            "Liveness and readiness probes."},
     ],
     "SWAGGER_UI_SETTINGS": {
         "persistAuthorization": True,
@@ -162,6 +171,15 @@ SPECTACULAR_SETTINGS = {
         "docExpansion": "list",
     },
     "SECURITY": [{"TokenAuth": []}],
+    "REDOC_UI_SETTINGS": {
+        "hideDownloadButton": False,
+        "expandResponses": "200,201",
+        "pathInMiddlePanel": True,
+        "theme": {
+            "colors": {"primary": {"main": "#1d4ed8"}, "success": {"main": "#059669"}},
+            "typography": {"fontSize": "15px", "fontFamily": "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"},
+        },
+    },
     "SERVERS": [{"url": "/", "description": "This deployment"}],
     "CONTACT": {"name": "EMAS Verify", "email": "support@org.np"},
     "LICENSE": {"name": "Proprietary"},

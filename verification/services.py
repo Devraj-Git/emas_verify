@@ -1,6 +1,9 @@
 """Verification services: text and PDF (plan.md §6)."""
 import base64
-import time
+import time as _time
+import uuid
+
+from django.utils import timezone
 
 from django.conf import settings
 
@@ -36,25 +39,35 @@ def _resolve_key(serial: str):
                    "No registered public key for this certificate.", 404)
 
 
+def _meta():
+    """Additive response metadata: a traceable id and the verification time."""
+    return {
+        "verification_id": "ver_" + uuid.uuid4().hex[:24],
+        "verified_at": timezone.now().isoformat().replace("+00:00", "Z"),
+    }
+
+
 def _owner(key):
     return {"user_id": key.user_id, "username": key.user.username,
             "email": key.user.email, "full_name": key.user.full_name}
 
 
-def _log(kind, *, user, token, serial, results, valid, key, started, ip):
+def _log(kind, *, user, token, serial, results, valid, key, started, ip,
+         verification_id=""):
     first = results[0] if results else {}
     VerificationLog.objects.create(
         user=user, token_id=getattr(token, "id", None),
-        kind=kind, serial_number=serial, public_key=key, valid=valid,
+        kind=kind, verification_id=verification_id,
+        serial_number=serial, public_key=key, valid=valid,
         hash_ok=first.get("hash_ok", False), signature_ok=first.get("signature_ok", False),
         cert_ok=first.get("cert_ok", False), revoked=first.get("revoked", False),
         cert_expired=first.get("cert_expired", False),
-        duration_ms=(time.perf_counter() - started) * 1000, ip_address=ip,
+        duration_ms=(_time.perf_counter() - started) * 1000, ip_address=ip,
     )
 
 
 def verify_text(*, text: str, signed_text: str, user, token=None, ip=None) -> dict:
-    started = time.perf_counter()
+    started = _time.perf_counter()
     text_bytes = (text or "").encode("utf-8")
     if len(text_bytes) > settings.VERIFY_TEXT_MAX_BYTES:
         raise ApiError("text_too_large", "The text payload is too large.", 400)
@@ -75,12 +88,16 @@ def verify_text(*, text: str, signed_text: str, user, token=None, ip=None) -> di
     except Exception as exc:
         raise ApiError("verification_failed", f"Verification error: {exc}", 400)
 
+    meta = _meta()
     _log("text", user=user, token=token, serial=normalize_serial(serial), results=results,
-         valid=passed, key=key, started=started, ip=ip)
+         valid=passed, key=key, started=started, ip=ip,
+         verification_id=meta["verification_id"])
 
     return {
         "status": "success",
         "valid": bool(passed),
+        "kind": "text",
+        **meta,
         "signer": {"serial": normalize_serial(serial), "subject": key.subject},
         "owner": _owner(key),
         "self": bool(key.user_id == getattr(user, "id", None) and passed),
@@ -89,7 +106,7 @@ def verify_text(*, text: str, signed_text: str, user, token=None, ip=None) -> di
 
 
 def verify_pdf(*, pdf_bytes: bytes, user, token=None, ip=None) -> dict:
-    started = time.perf_counter()
+    started = _time.perf_counter()
     if len(pdf_bytes) > settings.VERIFY_PDF_MAX_BYTES:
         raise ApiError("pdf_too_large", "The PDF is larger than the allowed limit.", 400)
     if not pdf_bytes.startswith(b"%PDF"):
@@ -106,11 +123,12 @@ def verify_pdf(*, pdf_bytes: bytes, user, token=None, ip=None) -> dict:
         key = _resolve_key(serial)
         resolved.append((normalize_serial(serial), key))
 
+    meta = _meta()
     if not resolved:
         _log("pdf", user=user, token=token, serial="", results=[], valid=False, key=None,
-             started=started, ip=ip)
-        return {"status": "success", "valid": False, "signatures": [],
-                "signed_by_owner": False, "self": False}
+             started=started, ip=ip, verification_id=meta["verification_id"])
+        return {"status": "success", "valid": False, **meta, "kind": "pdf",
+                "signatures": [], "signed_by_owner": False, "self": False}
 
     cert_bytes = [_key_bytes(k) for _, k in resolved]
     process = VerificationProcess(cert_bytes=cert_bytes, pdf_data=pdf_bytes)
@@ -128,11 +146,13 @@ def verify_pdf(*, pdf_bytes: bytes, user, token=None, ip=None) -> dict:
     valid = bool(passed) and len(out) > 0
     for serial, key in resolved:
         _log("pdf", user=user, token=token, serial=serial, results=results, valid=valid,
-             key=key, started=started, ip=ip)
+             key=key, started=started, ip=ip, verification_id=meta["verification_id"])
 
     return {
         "status": "success",
         "valid": valid,
+        "kind": "pdf",
+        **meta,
         "signatures": out,
         "signed_by_owner": len(owners) == 1,
         "self": bool(len(owners) == 1 and getattr(user, "id", None) in owners and valid),

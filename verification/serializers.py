@@ -46,6 +46,9 @@ class SignerSerializer(serializers.Serializer):
 class VerifyTextResponseSerializer(serializers.Serializer):
     status = serializers.CharField()
     valid = serializers.BooleanField(help_text="True when all checks pass")
+    kind = serializers.CharField(help_text="text")
+    verification_id = serializers.CharField(help_text="Traceable id of this verification")
+    verified_at = serializers.DateTimeField(help_text="Server time of the verification")
     signer = SignerSerializer()
     owner = OwnerSerializer()
     self = serializers.BooleanField(help_text="The token owner owns the signing key")
@@ -66,6 +69,9 @@ class PdfSignatureSerializer(serializers.Serializer):
 class VerifyPdfResponseSerializer(serializers.Serializer):
     status = serializers.CharField()
     valid = serializers.BooleanField(help_text="True when every signature passes")
+    kind = serializers.CharField(help_text="pdf")
+    verification_id = serializers.CharField(help_text="Traceable id of this verification")
+    verified_at = serializers.DateTimeField(help_text="Server time of the verification")
     signatures = PdfSignatureSerializer(many=True)
     signed_by_owner = serializers.BooleanField(help_text="All signatures belong to one user")
     self = serializers.BooleanField()

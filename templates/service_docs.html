@@ -1,288 +1,491 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EMAS Verify API — Developer Documentation</title>
+<title>EMAS Verify — Digital Signature Verification API</title>
+<meta name="description" content="Verify digital signatures, validate document integrity and establish certificate trust through a developer-friendly API.">
 <style>
-  :root{
-    --bg:#0f1420; --panel:#161d2d; --panel2:#1b2437; --line:#25314a;
-    --text:#dfe6f3; --muted:#8b9ab5; --accent:#4d8dff; --accent2:#39d0a0;
-    --warn:#f0b429; --err:#ff6b6b; --code:#0b1020;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);
-       font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  a{color:var(--accent);text-decoration:none}
-  a:hover{text-decoration:underline}
-  code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-  code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:.9em;color:#c9d6ee}
-  pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;
-      overflow-x:auto;font-size:13px;line-height:1.55;color:#c9d6ee}
-  .wrap{display:flex;max-width:1280px;margin:0 auto;gap:0}
-  nav{width:250px;flex:0 0 250px;border-right:1px solid var(--line);padding:28px 20px;
-      position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto}
-  nav h4{margin:22px 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-  nav a{display:block;padding:5px 0;color:var(--text);font-size:14px}
-  nav a:hover{color:var(--accent);text-decoration:none}
-  main{flex:1;min-width:0;padding:34px 40px 80px;max-width:100%;overflow-x:hidden}
-  header.top{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:30px}
-  .badge{display:inline-block;background:var(--panel2);border:1px solid var(--line);color:var(--muted);
-         font-size:11px;padding:3px 8px;border-radius:20px;margin-left:8px;vertical-align:middle}
-  h1{margin:0 0 6px;font-size:30px;letter-spacing:-.3px}
-  h2{margin:44px 0 14px;font-size:21px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-  h3{margin:26px 0 8px;font-size:16px;color:#fff}
-  p{margin:10px 0}
-  .lead{color:var(--muted);font-size:16px;max-width:75ch}
-  .pill{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;
-        padding:2px 7px;border-radius:4px;margin-right:8px;text-transform:uppercase}
-  .get{background:#1c3a26;color:#66d68a;border:1px solid #2c5a3a}
-  .post{background:#1d2c46;color:#7fb0ff;border:1px solid #2c4266}
-  .delete{background:#3b1f22;color:#ff8f8f;border:1px solid #5d2f33}
-  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
-  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.05em;text-transform:uppercase}
-  tr:last-child td{border-bottom:none}
-  table.boxed{border:1px solid var(--line);border-radius:8px;overflow:hidden}
-  .endpoint{border:1px solid var(--line);border-radius:8px;margin:16px 0;overflow:hidden;background:var(--panel)}
-  .endpoint .row{display:flex;gap:12px;align-items:baseline;padding:12px 16px}
-  .endpoint .row + .row{border-top:1px solid var(--line)}
-  .endpoint .desc{color:var(--muted);font-size:14px}
-  .endpoint code.path{background:none;color:#fff;font-size:14.5px;padding:0}
-  .note{border-left:3px solid var(--accent);background:var(--panel2);padding:12px 16px;
-        border-radius:0 8px 8px 0;margin:16px 0;font-size:14.5px}
-  .warn{border-left-color:var(--warn)}
-  .ok{color:var(--accent2)}
-  .err{color:var(--err)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
-  .card .k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-  .card .v{font-size:15px;margin-top:4px;word-break:break-word;overflow-wrap:anywhere}
-  .codewrap{position:relative}
-  .codewrap pre{margin:0 0 14px}
-  .copy{position:absolute;top:8px;right:8px;background:var(--panel2);color:var(--muted);
-        border:1px solid var(--line);border-radius:6px;font-size:11px;padding:3px 9px;cursor:pointer}
-  .copy:hover{color:var(--text);border-color:var(--accent)}
-  .tabs{margin:16px 0}
-  .tabbtns{display:flex;gap:6px;margin-bottom:8px}
-  .tabbtn{background:var(--panel2);border:1px solid var(--line);color:var(--muted);
-          border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer}
-  .tabbtn.active{color:#fff;border-color:var(--accent);background:#1d2c46}
-  footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
-  @media(max-width:900px){
-    nav{display:none}
-    body{overflow-x:hidden}
-    .wrap{display:block;max-width:100%}
-    main{padding:24px 18px 60px;width:100%;max-width:100vw}
-    h1{font-size:24px}
-    html,body{max-width:100%;overflow-x:hidden}
-    .grid{grid-template-columns:1fr}
-    table{display:block;overflow-x:auto;white-space:nowrap;max-width:100%}
-    pre{font-size:12px;white-space:pre-wrap;word-break:break-all;max-width:100%}
-    p,li,td,.lead,.note{overflow-wrap:anywhere;word-break:break-word}
-    .endpoint .row{flex-wrap:wrap}
-    .endpoint .row > div{min-width:0}
-  }
+/* ---------------------------------------------------------------- tokens */
+:root{
+  --bg:#ffffff; --bg-soft:#f6f8fc; --bg-elev:#ffffff;
+  --border:#e3e8f0; --border-strong:#cfd8e6;
+  --text:#0f172a; --muted:#5b6b82;
+  --accent:#1d4ed8; --accent-hover:#1a44bd; --accent-soft:#eef3ff;
+  --code-bg:#0b1220; --code-text:#dbe7ff; --code-border:#1d2b45;
+  --ok:#059669; --warn:#b45309; --err:#b91c1c;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.06);
+  --radius:10px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+html[data-theme="dark"]{
+  --bg:#0a1120; --bg-soft:#0e1830; --bg-elev:#0f1a2e;
+  --border:#1e2c47; --border-strong:#2a3b5c;
+  --text:#e6edf7; --muted:#93a4bf;
+  --accent:#6ea8ff; --accent-hover:#8bbaff; --accent-soft:#142544;
+  --code-bg:#060c17; --code-text:#dbe7ff; --code-border:#1b2942;
+  --ok:#34d399; --warn:#fbbf24; --err:#f87171;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 var(--font);
+     -webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+img,svg{max-width:100%}
+code,pre,kbd{font-family:var(--mono)}
+code{background:var(--bg-soft);border:1px solid var(--border);border-radius:5px;
+     padding:1px 5px;font-size:.88em}
+pre{margin:0;background:var(--code-bg);color:var(--code-text);border:1px solid var(--code-border);
+    border-radius:var(--radius);padding:16px 18px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;z-index:100;background:var(--bg-elev);padding:8px 12px;
+            border:1px solid var(--border);border-radius:6px}
+
+/* ------------------------------------------------------------- layout */
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+.section{padding:64px 0;border-top:1px solid var(--border)}
+.section h2{font-size:26px;letter-spacing:-.2px;margin:0 0 8px}
+.section .sub{color:var(--muted);margin:0 0 28px;max-width:70ch}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+         color:var(--accent);margin:0 0 10px}
+
+/* --------------------------------------------------------------- header */
+header.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:saturate(180%) blur(10px);border-bottom:1px solid var(--border)}
+.top .inner{display:flex;align-items:center;gap:16px;height:62px;white-space:nowrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text);
+  letter-spacing:-.2px;white-space:nowrap;flex:0 0 auto}
+.brand:hover{text-decoration:none}
+.brand .mark{width:28px;height:28px;border-radius:7px;background:var(--accent);
+  display:grid;place-items:center;color:#fff;font-size:14px;font-weight:800}
+nav.main{display:flex;gap:0;margin-left:8px;flex-wrap:nowrap;min-width:0;overflow:hidden}
+nav.main a{color:var(--muted);font-size:13.5px;padding:7px 9px;border-radius:7px;
+  white-space:nowrap;flex:0 0 auto}
+nav.main a:hover{color:var(--text);background:var(--bg-soft);text-decoration:none}
+.top .actions{margin-left:auto;display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.top .actions .btn{white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:8px;
+     font-size:14px;font-weight:600;border:1px solid transparent;cursor:pointer;
+     background:var(--bg-soft);color:var(--text)}
+.btn:hover{text-decoration:none;border-color:var(--border-strong)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-hover)}
+.btn.ghost{background:transparent;border-color:var(--border-strong)}
+.iconbtn{background:transparent;border:1px solid var(--border-strong);border-radius:8px;
+         width:36px;height:36px;display:grid;place-items:center;cursor:pointer;color:var(--text)}
+.iconbtn:hover{background:var(--bg-soft)}
+.menu-toggle{display:none}
+
+/* ----------------------------------------------------------------- hero */
+.hero{padding:76px 0 56px;background:linear-gradient(180deg,var(--bg-soft),var(--bg) 78%)}
+.badge{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;
+  color:var(--accent);background:var(--accent-soft);border:1px solid var(--border);
+  padding:5px 11px;border-radius:999px}
+.hero h1{font-size:clamp(30px,4.4vw,46px);line-height:1.12;letter-spacing:-1px;margin:18px 0 14px;
+         max-width:22ch}
+.hero p.lead{font-size:18px;color:var(--muted);max-width:64ch;margin:0 0 28px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:26px;color:var(--muted);font-size:13.5px}
+.meta span{display:inline-flex;align-items:center;gap:7px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+
+/* ---------------------------------------------------------------- cards */
+.grid{display:grid;gap:16px}
+.grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--bg-elev);border:1px solid var(--border);border-radius:var(--radius);
+      padding:20px 20px 18px}
+.card h3{margin:0 0 6px;font-size:15.5px;letter-spacing:-.1px}
+.card p{margin:0;color:var(--muted);font-size:14px}
+.card .ico{width:32px;height:32px;border-radius:8px;background:var(--accent-soft);
+  display:grid;place-items:center;margin-bottom:12px;color:var(--accent)}
+.card .ico svg{width:17px;height:17px}
+.card small{display:block;margin-top:10px;color:var(--muted);font-size:12.5px}
+
+/* --------------------------------------------------------------- tables */
+table{width:100%;border-collapse:collapse;font-size:14px}
+.tablewrap{border:1px solid var(--border);border-radius:var(--radius);overflow:auto}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+tr:last-child td{border-bottom:none}
+.tag{display:inline-block;font:600 11px/1 var(--mono);letter-spacing:.04em;padding:4px 7px;
+     border-radius:5px;border:1px solid var(--border-strong);color:var(--muted);text-transform:uppercase}
+.tag.post{color:var(--accent);border-color:var(--accent)}
+.tag.get{color:var(--ok);border-color:var(--ok)}
+.tag.del{color:var(--err);border-color:var(--err)}
+.tag.patch{color:var(--warn);border-color:var(--warn)}
+
+/* ----------------------------------------------------------------- code */
+.codewrap{position:relative}
+.copy{position:absolute;top:9px;right:9px;background:var(--code-border);color:var(--code-text);
+       border:1px solid #2c3f63;border-radius:6px;font-size:11px;padding:4px 9px;cursor:pointer;
+       font-family:var(--font)}
+.copy:hover{background:#243754}
+.tabs{margin:18px 0}
+.tabbtns{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabbtn{background:var(--bg-soft);border:1px solid var(--border);color:var(--muted);
+        border-radius:7px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
+.tabbtn[aria-selected="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+
+/* -------------------------------------------------------------- two col */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.note{border-left:3px solid var(--accent);background:var(--bg-soft);padding:12px 16px;
+      border-radius:0 8px 8px 0;font-size:14.5px;margin:16px 0}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:0 0 22px 44px}
+.steps li:before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;
+  border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;
+  display:grid;place-items:center;font-size:13px}
+.steps li h4{margin:2px 0 4px;font-size:15px}
+.steps li p{margin:0;color:var(--muted);font-size:14px}
+
+/* -------------------------------------------------------------- footer */
+footer.foot{border-top:1px solid var(--border);background:var(--bg-soft);padding:36px 0 28px}
+.foot .cols{display:grid;grid-template-columns:2fr 1fr 1fr;gap:28px}
+.foot h5{margin:0 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.foot a{display:block;padding:3px 0;font-size:14px}
+.foot .legal{margin-top:26px;padding-top:18px;border-top:1px solid var(--border);
+  color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* ----------------------------------------------------------- responsive */
+@media (max-width:960px){
+  .grid.cols-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two{grid-template-columns:1fr}
+  .foot .cols{grid-template-columns:1fr 1fr}
+}
+@media (max-width:760px){
+  nav.main{display:none;position:absolute;top:62px;left:0;right:0;background:var(--bg-elev);
+    border-bottom:1px solid var(--border);padding:10px 16px;flex-direction:column;gap:2px}
+  nav.main.open{display:flex}
+  .menu-toggle{display:grid}
+  .top .actions .hide-sm{display:none}
+  .hero{padding:48px 0 40px}
+  .section{padding:44px 0}
+  .grid.cols-3,.grid.cols-2{grid-template-columns:1fr}
+  .foot .cols{grid-template-columns:1fr}
+  pre{font-size:12.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none !important;animation:none !important}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
+<a class="skip" href="#main">Skip to content</a>
 
-<nav>
-  <div style="font-weight:600;letter-spacing:.02em">EMAS Verify</div>
-  <div style="color:var(--muted);font-size:12px">API v1.0.0</div>
-
-  <h4>Start here</h4>
-  <a href="#overview">Overview</a>
-  <a href="#base-url">Base URL</a>
-  <a href="#auth">Authentication</a>
-  <a href="#quickstart">Quick start</a>
-  <a href="#samples">Code samples</a>
-
-  <h4>Reference</h4>
-  <a href="#verify">Verification</a>
-  <a href="#users">Users</a>
-  <a href="#tokens">API keys</a>
-  <a href="#keys">Public keys</a>
-  <a href="#ops">Health &amp; docs</a>
-
-  <h4>Concepts</h4>
-  <a href="#verdict">Reading the verdict</a>
-  <a href="#trust-model">Multi-key trust</a>
-  <a href="#objects">Response objects</a>
-  <a href="#errors">Error codes</a>
-  <a href="#limits">Limits &amp; throttling</a>
-  <a href="#pagination">Pagination</a>
-  <a href="#changelog">Changelog</a>
-  <a href="#support">Support</a>
-
-  <h4>Machine</h4>
-  {% if docs_enabled %}
-  <a href="{{ base }}/api/docs/">Swagger UI ↗</a>
-  <a href="{{ base }}/api/redoc/">ReDoc ↗</a>
-  {% endif %}
-  <a href="{{ base }}/api/schema/">OpenAPI schema ↗</a>
-  <a href="?format=json">This page as JSON ↗</a>
-</nav>
-
-<main>
 <header class="top">
-  <h1>EMAS Verify API <span class="badge">v1.0.0</span></h1>
-  <p class="lead">
-    Signature verification service for EMAS documents. It verifies CMS/PKCS#7-signed
-    <strong>text</strong> and <strong>PDF</strong> files against public keys that signers register
-    through the same API.
-  </p>
-  <div class="grid">
-    <div class="card"><div class="k">Base URL</div><div class="v">{{ base }}/api/v1/</div></div>
-    <div class="card"><div class="k">Auth</div><div class="v"><code>Authorization: Token &lt;uuid&gt;</code></div></div>
-    <div class="card"><div class="k">Content type</div><div class="v">application/json (PDF/keys: multipart)</div></div>
-    <div class="card"><div class="k">Interactive docs</div><div class="v">{{ base }}/api/docs/</div></div>
+  <div class="wrap inner">
+    <a class="brand" href="/">
+      <span class="mark" aria-hidden="true">EV</span> EMAS Verify
+    </a>
+    <nav class="main" id="mainnav" aria-label="Main navigation">
+      <a href="#overview">Overview</a>
+      <a href="#getting-started">Getting Started</a>
+      <a href="#reference">API Reference</a>
+      <a href="#authentication">Authentication</a>
+      <a href="#samples">SDKs &amp; Examples</a>
+      <a href="#changelog">Changelog</a>
+      <a href="#status">System Status</a>
+      <a href="#support">Support</a>
+    </nav>
+    <div class="actions">
+      <button class="iconbtn" id="theme" type="button" aria-label="Toggle colour theme" title="Toggle light / dark">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+        </svg>
+      </button>
+      {% if docs_enabled %}<a class="btn primary hide-sm" href="{{ base }}/api/docs/">API Docs</a>{% endif %}
+      <button class="iconbtn menu-toggle" id="menubtn" type="button" aria-label="Open menu" aria-controls="mainnav" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+      </button>
+    </div>
   </div>
 </header>
 
-<h2 id="overview">Overview</h2>
-<p>
-  There are five resource groups: <strong>verify</strong>, <strong>users</strong>,
-  <strong>tokens</strong>, <strong>keys</strong> and <strong>health</strong>.
-  Every business action — registering a user, issuing an API key, uploading a public key,
-  verifying a document — happens through this API. Only the very first administrator account
-  is created on the server with a management command.
-</p>
-<p>
-  Verification endpoints are read-only: they never modify a document, they answer a verdict.
-  A failed verification is a normal result (<code>200</code> with <code>"valid": false</code>),
-  not an error status.
-</p>
+<main id="main">
 
-<h2 id="base-url">Base URL</h2>
-<pre>{{ base }}/api/v1/</pre>
-<p>All request and response bodies are JSON unless stated otherwise.</p>
-
-<h2 id="auth">Authentication</h2>
-<p>
-  Every endpoint except <code>/api/v1/health/</code> requires an API token in the
-  <code>Authorization</code> header:
-</p>
-<pre>Authorization: Token 6f1d2c3b-…-9a0b</pre>
-<p>
-  A token belongs to one user and carries a set of <strong>scopes</strong>. A request is allowed
-  only when the token holds the scope the endpoint needs.
-</p>
-<table class="boxed">
-  <tr><th>Scope</th><th>Grants</th></tr>
-  <tr><td><code>verify.text</code></td><td><code>POST /verify/text/</code>, <code>GET /verify/serial/{serial}/</code></td></tr>
-  <tr><td><code>verify.pdf</code></td><td><code>POST /verify/pdf/</code></td></tr>
-  <tr><td><code>admin.users</code></td><td>create / list / update users</td></tr>
-  <tr><td><code>admin.keys</code></td><td>upload a key for another user, revoke or delete a key</td></tr>
-  <tr><td><code>admin.tokens</code></td><td>issue, list and revoke API tokens</td></tr>
-  <tr><td><code>*</code></td><td>everything (bootstrap administrator only)</td></tr>
-</table>
-<div class="note">
-  The plaintext token is returned <strong>once</strong>, in the response of
-  <code>POST /api/v1/tokens/</code>. The server stores only a SHA-256 hash, so a lost token cannot
-  be recovered — issue a new one and revoke the old.
-</div>
-
-<h2 id="quickstart">Quick start</h2>
-<p>Five calls from zero to a verified document:</p>
-<div class="tabs" id="samples">
-  <div class="tabbtns">
-    <button class="tabbtn active" data-tab="sh">shell</button>
-    <button class="tabbtn" data-tab="py">python</button>
-    <button class="tabbtn" data-tab="js">javascript</button>
+<!-- ------------------------------------------------------------- hero -->
+<section class="hero">
+  <div class="wrap">
+    <span class="badge">API v1.0.0 · REST / JSON</span>
+    <h1>Digital Signature Verification API</h1>
+    <p class="lead">Securely verify digital signatures, validate document integrity, and establish
+      certificate trust through a reliable developer-friendly API.</p>
+    <div class="cta">
+      {% if docs_enabled %}<a class="btn primary" href="{{ base }}/api/docs/">Explore API Documentation</a>{% endif %}
+      <a class="btn ghost" href="#getting-started">Get Started</a>
+    </div>
+    <div class="meta">
+      <span><i class="dot" aria-hidden="true"></i> Service health endpoint available</span>
+      <span>HTTPS enforced</span>
+      <span>Scoped API tokens</span>
+      <span>OpenAPI 3 schema</span>
+    </div>
   </div>
-  <pre data-pane="sh"># 1 — register a user                            (scope: admin.users)
-curl -X POST {{ base }}/api/v1/users/ \
-  -H "Authorization: Token $ADMIN_TOKEN" \
-  -H 'Content-Type: application/json' \
-  -d '{"username":"ram","email":"ram@org.np","full_name":"Ram Sharma","password":"<password>"}'
+</section>
 
-# 2 — issue an API key for that user             (scope: admin.tokens)
-curl -X POST {{ base }}/api/v1/tokens/ \
-  -H "Authorization: Token $ADMIN_TOKEN" \
-  -H 'Content-Type: application/json' \
-  -d '{"user_id":12,"scopes":["verify.text","verify.pdf"],"description":"ERP"}'
+<!-- ------------------------------------------------------- capabilities -->
+<section class="section" id="overview">
+  <div class="wrap">
+    <p class="eyebrow">Capabilities</p>
+    <h2>What the API does</h2>
+    <p class="sub">A single service for verifying CMS/PKCS#7 signatures over plain text and inside
+      PDF documents, backed by public keys that signers register themselves.</p>
+    <div class="grid cols-3">
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3v5h5M7 3h8l4 4v14H7z"/><path d="M9 14h6M9 17h4"/></svg></div>
+        <h3>PDF Signature Verification</h3>
+        <p>Every signature field in a PDF is checked independently — hash, signature and certificate chain.</p>
+        <small>POST /api/v1/verify/pdf/</small>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h10M4 17h13"/></svg></div>
+        <h3>CMS / Text Signature Verification</h3>
+        <p>Verify a base64 CMS/PKCS#7 signature against the exact plaintext that was signed.</p>
+        <small>POST /api/v1/verify/text/</small>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="6"/><path d="M9 15v6l3-2 3 2v-6"/></svg></div>
+        <h3>Certificate Management</h3>
+        <p>Each signer can hold many public keys. Keys are revocable and carry a validity window.</p>
+        <small>GET /api/v1/users/{id}/public-keys/</small>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></div>
+        <h3>Public Key Registration</h3>
+        <p>Upload a <code>.p7b</code> certificate bundle; the serial number is read from the certificate itself.</p>
+        <small>POST /api/v1/users/{id}/public-key/</small>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>Certificate Trust Validation</h3>
+        <p>Chain validation against trusted issuers, plus certificate revocation (CRL) where configured.</p>
+        <small>reported per signature</small>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg></div>
+        <h3>API Token Management</h3>
+        <p>Issue scoped keys per integration, set expiry, rotate or revoke them without downtime.</p>
+        <small>POST /api/v1/tokens/</small>
+      </article>
+    </div>
+  </div>
+</section>
 
-# 3 — upload the user's public key (.p7b)        (scope: admin.keys)
-curl -X POST {{ base }}/api/v1/users/12/public-key/ \
-  -H "Authorization: Token $USER_TOKEN" -F 'file=@cert.p7b'
+<!-- ---------------------------------------------------- getting started -->
+<section class="section" id="getting-started">
+  <div class="wrap">
+    <p class="eyebrow">Quick start</p>
+    <h2>From zero to a verified document</h2>
+    <p class="sub">Base URL <code>{{ base }}/api/v1/</code> · authentication
+      <code>Authorization: Token &lt;key&gt;</code>.</p>
 
-# 4 — verify signed text                         (scope: verify.text)
-curl -X POST {{ base }}/api/v1/verify/text/ \
-  -H "Authorization: Token $USER_TOKEN" \
-  -H 'Content-Type: application/json' \
-  -d '{"text":"hello world","signed_text":"MIIF…base64…"}'
+    <div class="two">
+      <ol class="steps">
+        <li><h4>Register a signer</h4>
+            <p><code>POST /users/</code> with an admin-scoped token.</p></li>
+        <li><h4>Issue an API key</h4>
+            <p><code>POST /tokens/</code> — the plaintext key is returned once and never again.</p></li>
+        <li><h4>Upload the signer's public key</h4>
+            <p><code>POST /users/{id}/public-key/</code> with the <code>.p7b</code> file. Repeatable — older keys stay trusted.</p></li>
+        <li><h4>Verify</h4>
+            <p><code>POST /verify/text/</code> or <code>POST /verify/pdf/</code> and read <code>valid</code>.</p></li>
+      </ol>
 
-# 5 — verify a signed PDF                        (scope: verify.pdf)
-curl -X POST {{ base }}/api/v1/verify/pdf/ \
-  -H "Authorization: Token $USER_TOKEN" -F 'pdf_data=@signed.pdf'</pre>
-  <pre data-pane="py" style="display:none">import requests
+      <div class="tabs" role="tablist" aria-label="Code examples">
+        <div class="tabbtns">
+          <button class="tabbtn" role="tab" aria-selected="true" data-tab="sh">cURL</button>
+          <button class="tabbtn" role="tab" aria-selected="false" data-tab="py">Python</button>
+          <button class="tabbtn" role="tab" aria-selected="false" data-tab="js">JavaScript</button>
+          <button class="tabbtn" role="tab" aria-selected="false" data-tab="php">PHP</button>
+          <button class="tabbtn" role="tab" aria-selected="false" data-tab="cs">C#</button>
+        </div>
+        <pre data-pane="sh">curl -X POST {{ base }}/api/v1/verify/text/ \
+  -H "Authorization: Token $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "hello world",
+    "signed_text": "MIIF...base64 CMS signature..."
+  }'</pre>
+        <pre data-pane="py" style="display:none">import requests
 
-BASE = "{{ base }}/api/v1"
-ADMIN = {"Authorization": "Token <admin key>"}
-USER  = {"Authorization": "Token <user key>"}
-
-requests.post(f"{BASE}/users/", headers={**ADMIN, "Content-Type": "application/json"},
-              json={"username": "ram", "email": "ram@org.np",
-                    "full_name": "Ram Sharma", "password": "<password>"})
-
-r = requests.post(f"{BASE}/tokens/", headers={**ADMIN, "Content-Type": "application/json"},
-                  json={"user_id": 12, "scopes": ["verify.text", "verify.pdf"]})
-user_key = r.json()["token"]                       # shown once
-
-with open("cert.p7b", "rb") as fh:
-    requests.post(f"{BASE}/users/12/public-key/", headers=USER, files={"file": fh})
-
-r = requests.post(f"{BASE}/verify/text/", headers=USER,
-                  json={"text": "hello world", "signed_text": "<base64>"})
-print(r.json()["valid"])
-
-with open("signed.pdf", "rb") as fh:
-    r = requests.post(f"{BASE}/verify/pdf/", headers=USER, files={"pdf_data": fh})
-print(r.json()["valid"], r.json()["signatures"][0]["owner"])</pre>
-  <pre data-pane="js" style="display:none">const BASE = "{{ base }}/api/v1";
-const headers = (token) => ({ Authorization: `Token ${token}`,
-                             "Content-Type": "application/json" });
-
-// verify signed text
-const res = await fetch(`${BASE}/verify/text/`, {
+resp = requests.post(
+    "{{ base }}/api/v1/verify/text/",
+    headers={"Authorization": "«FREEPI_SECRET:SECRET_299»"},
+    json={"text": "hello world", "signed_text": "<base64>"},
+    timeout=30,
+)
+data = resp.json()
+print(data["valid"], data["results"][0])</pre>
+        <pre data-pane="js" style="display:none">const res = await fetch("{{ base }}/api/v1/verify/text/", {
   method: "POST",
-  headers: headers(USER_TOKEN),
+  headers: {
+    Authorization: `Token ${process.env.EMAS_API_KEY}`,
+    "Content-Type": "application/json",
+  },
   body: JSON.stringify({ text: "hello world", signed_text: base64Signature }),
 });
 const data = await res.json();
-console.log(data.valid, data.results[0]);
+console.log(data.valid, data.results[0]);</pre>
+        <pre data-pane="php" style="display:none">$ch = curl_init("{{ base }}/api/v1/verify/text/");
+curl_setopt_array($ch, [
+    CURLOPT_POST           => true,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER     => [
+        "Authorization: «FREEPI_SECRET:SECRET_300»",
+        "Content-Type: application/json",
+    ],
+    CURLOPT_POSTFIELDS     => json_encode([
+        "text"        => "hello world",
+        "signed_text" => $base64Signature,
+    ]),
+]);
+$data = json_decode(curl_exec($ch), true);
+curl_close($ch);
+var_dump($data["valid"]);</pre>
+        <pre data-pane="cs" style="display:none">using var http = new HttpClient();
+http.DefaultRequestHeaders.Add("Authorization", "Token " + apiKey);
 
-// verify a signed PDF
-const form = new FormData();
-form.append("pdf_data", file);
-const pdfRes = await fetch(`${BASE}/verify/pdf/`, {
-  method: "POST",
-  headers: { Authorization: `Token ${USER_TOKEN}` },
-  body: form,
-});
-console.log((await pdfRes.json()).valid);</pre>
-</div>
+var payload = new {
+    text = "hello world",
+    signed_text = base64Signature
+};
+var resp = await http.PostAsJsonAsync(
+    "{{ base }}/api/v1/verify/text/", payload);
+resp.EnsureSuccessStatusCode();
 
-<h2 id="verify">Verification</h2>
+using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+Console.WriteLine(doc.RootElement.GetProperty("valid").GetBoolean());</pre>
+      </div>
+    </div>
+  </div>
+</section>
 
-<div class="endpoint">
-  <div class="row"><span class="pill post">POST</span>
-    <code class="path">/api/v1/verify/text/</code></div>
-  <div class="row"><div class="desc">
-    Verify a CMS/PKCS#7 signature over plain text. The signing certificate's serial number
-    selects the public key; the key owner is reported in the response.
-    <br>Scope: <code>verify.text</code>
-  </div></div>
-  <div class="row"><div style="width:100%">
-<pre>{
-  "text": "the exact plaintext that was signed",
-  "signed_text": "MIIF…base64 of the CMS SignedData…"
-}</pre>
+<!-- -------------------------------------------------- api reference -->
+<section class="section" id="reference">
+  <div class="wrap">
+    <p class="eyebrow">API reference</p>
+    <h2>Endpoints</h2>
+    <p class="sub">The complete, always-current reference is generated from the OpenAPI schema.
+      Every endpoint below is live.</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Method</th><th>Path</th><th>Scope</th><th>Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="tag post">POST</span></td><td><code>/api/v1/verify/text/</code></td><td><code>verify.text</code></td><td>Verify a CMS signature over plain text</td></tr>
+          <tr><td><span class="tag post">POST</span></td><td><code>/api/v1/verify/pdf/</code></td><td><code>verify.pdf</code></td><td>Verify every signature in a PDF</td></tr>
+          <tr><td><span class="tag get">GET</span></td><td><code>/api/v1/verify/serial/{serial}/</code></td><td><code>verify.text</code></td><td>Is a certificate serial registered?</td></tr>
+          <tr><td><span class="tag post">POST</span></td><td><code>/api/v1/users/</code></td><td><code>admin.users</code></td><td>Register a user</td></tr>
+          <tr><td><span class="tag get">GET</span></td><td><code>/api/v1/users/</code></td><td><code>admin.users</code></td><td>List users</td></tr>
+          <tr><td><span class="tag get">GET</span></td><td><code>/api/v1/users/{id}/</code></td><td>self or <code>admin.users</code></td><td>Retrieve a user</td></tr>
+          <tr><td><span class="tag patch">PATCH</span></td><td><code>/api/v1/users/{id}/</code></td><td>self or <code>admin.users</code></td><td>Update a user</td></tr>
+          <tr><td><span class="tag post">POST</span></td><td><code>/api/v1/users/{id}/set-password/</code></td><td><code>admin.users</code></td><td>Set a password</td></tr>
+          <tr><td><span class="tag get">GET</span></td><td><code>/api/v1/me/</code></td><td>any token</td><td>Current identity and scopes</td></tr>
+          <tr><td><span class="tag post">POST</span></td><td><code>/api/v1/tokens/</code></td><td><code>admin.tokens</code></td><td>Issue an API key (secret shown once)</td></tr>
+          <tr><td><span class="tag get">GET</span></td><td><code>/api/v1/tokens/</code></td><td><code>admin.tokens</code></td><td>List API keys (metadata only)</td></tr>
+          <tr><td><span class="tag del">DELETE</span></td><td><code>/api/v1/tokens/{id}/</code></td><td><code>admin.tokens</code></td><td>Revoke an API key</td></tr>
+          <tr><td><span class="tag post">POST</span></td><td><code>/api/v1/users/{id}/public-key/</code></td><td>self or <code>admin.keys</code></td><td>Upload a <code>.p7b</code> certificate bundle</td></tr>
+          <tr><td><span class="tag get">GET</span></td><td><code>/api/v1/users/{id}/public-keys/</code></td><td>self or <code>admin.keys</code></td><td>List a user's keys</td></tr>
+          <tr><td><span class="tag post">POST</span></td><td><code>/api/v1/users/{id}/public-key/{key_id}/set-current/</code></td><td>self or <code>admin.keys</code></td><td>Mark the current key</td></tr>
+          <tr><td><span class="tag post">POST</span></td><td><code>/api/v1/users/{id}/public-key/{key_id}/revoke/</code></td><td><code>admin.keys</code></td><td>Revoke a key</td></tr>
+          <tr><td><span class="tag del">DELETE</span></td><td><code>/api/v1/users/{id}/public-key/{key_id}/</code></td><td><code>admin.keys</code></td><td>Delete an unused key</td></tr>
+          <tr><td><span class="tag get">GET</span></td><td><code>/api/v1/health/</code></td><td>none</td><td>Liveness probe</td></tr>
+          <tr><td><span class="tag get">GET</span></td><td><code>/api/v1/health/ready/</code></td><td>none</td><td>Readiness probe (database)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:18px">
+      <div class="card">
+        <h3>Interactive reference</h3>
+        <p>Swagger UI with “Try it out” and an Authorize button, generated from the live schema.</p>
+        <p style="margin-top:10px">
+          {% if docs_enabled %}<a href="{{ base }}/api/docs/">Swagger UI →</a>{% endif %}
+          {% if docs_enabled %}<a href="{{ base }}/api/redoc/" style="margin-left:12px">ReDoc →</a>{% endif %}
+        </p>
+      </div>
+      <div class="card">
+        <h3>Machine-readable</h3>
+        <p>Same schema, three formats — keep your client definitions in sync.</p>
+        <p style="margin-top:10px">
+          <a href="{{ base }}/api/schema/">OpenAPI (YAML) →</a>
+          <a href="{{ base }}/api/schema/?format=json" style="margin-left:12px">JSON →</a>
+          <a href="{{ base }}/api/postman.json" style="margin-left:12px">Postman collection →</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ---------------------------------------------------- authentication -->
+<section class="section" id="authentication">
+  <div class="wrap">
+    <p class="eyebrow">Authentication</p>
+    <h2>Authenticate with a scoped API key</h2>
+    <p class="sub">Every endpoint except the two health probes requires a key in the
+      <code>Authorization</code> header.</p>
+
+    <div class="codewrap">
+<pre>Authorization: Token 6f1d2c3b-8a44-4b21-9a0b-1c2d3e4f5a6b</pre>
+    </div>
+    <div class="note">The header prefix is case-insensitive: <code>Token</code> is the native
+      format and <code>Bearer</code> is accepted as well for generic HTTP clients. The key
+      itself is 32 hexadecimal characters.</div>
+
+    <h3 style="margin:26px 0 10px;font-size:16px">Scopes</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Scope</th><th>Grants</th></tr></thead>
+        <tbody>
+          <tr><td><code>verify.text</code></td><td><code>POST /verify/text/</code>, <code>GET /verify/serial/{serial}/</code></td></tr>
+          <tr><td><code>verify.pdf</code></td><td><code>POST /verify/pdf/</code></td></tr>
+          <tr><td><code>admin.users</code></td><td>create, list and update users</td></tr>
+          <tr><td><code>admin.keys</code></td><td>upload a key for another user, revoke or delete a key</td></tr>
+          <tr><td><code>admin.tokens</code></td><td>issue, list and revoke API tokens</td></tr>
+          <tr><td><code>*</code></td><td>everything (bootstrap administrator only)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:26px 0 10px;font-size:16px">Token lifecycle</h3>
+    <div class="grid cols-3">
+      <div class="card"><h3>Issued once</h3><p>The plaintext key is returned only in the response to
+        <code>POST /tokens/</code>. The server stores a SHA-256 hash, so it cannot be recovered later.</p></div>
+      <div class="card"><h3>Expiry</h3><p>Set <code>expires_at</code> when creating a token. An expired
+        token answers <code>401 token_expired</code>.</p></div>
+      <div class="card"><h3>Revocation &amp; rotation</h3><p><code>DELETE /tokens/{id}/</code> revokes
+        immediately (<code>401 token_revoked</code>). Rotate by issuing a new key, switching the client
+        over, then revoking the old one.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------- example response -->
+<section class="section" id="verdict">
+  <div class="wrap">
+    <p class="eyebrow">Verification results</p>
+    <h2>Reading a verification response</h2>
+    <p class="sub">A failed signature is a <strong>verdict</strong>, not an error: HTTP 200 with
+      <code>"valid": false</code>. Non-2xx responses mean the request itself was wrong.</p>
+
+    <div class="two">
+      <div class="codewrap">
 <pre>{
   "status": "success",
   "valid": true,
+  "kind": "text",
+  "verification_id": "ver_9f2c41b7a8e04c61b1d2e3f4",
+  "verified_at": "2026-12-30T04:00:00Z",
   "signer": { "serial": "1A2B3C", "subject": "CN=Ram Sharma" },
   "owner":  { "user_id": 12, "username": "ram", "email": "ram@org.np",
               "full_name": "Ram Sharma" },
@@ -292,223 +495,243 @@ console.log((await pdfRes.json()).valid);</pre>
       "cert_ok": true, "revoked": false, "cert_expired": false }
   ]
 }</pre>
-  </div></div>
-</div>
+      </div>
+      <div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>valid</code></td><td>True only when every check passes</td></tr>
+              <tr><td><code>hash_ok</code></td><td>The digest matches the document supplied</td></tr>
+              <tr><td><code>signature_ok</code></td><td>The signature verifies with the public key</td></tr>
+              <tr><td><code>cert_ok</code></td><td>Chain trusted and certificate valid at signing time</td></tr>
+              <tr><td><code>revoked</code></td><td>Certificate appears in the CRL, or the key was revoked here</td></tr>
+              <tr><td><code>cert_expired</code></td><td>Informational — the certificate is expired now</td></tr>
+              <tr><td><code>self</code></td><td>The token owner owns the signing key</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
 
-<div class="endpoint">
-  <div class="row"><span class="pill post">POST</span>
-    <code class="path">/api/v1/verify/pdf/</code></div>
-  <div class="row"><div class="desc">
-    Verify every signature field in a PDF (max 25 MB). Each signature resolves its own public
-    key, so a document signed with an older but still-trusted key keeps verifying.
-    <br>Scope: <code>verify.pdf</code> · multipart field <code>pdf_data</code>
-  </div></div>
-  <div class="row"><div style="width:100%">
+    <h3 style="margin:26px 0 10px;font-size:16px">HTTP status codes</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>HTTP</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>200</td><td>Request processed — check <code>valid</code> for the verdict</td></tr>
+          <tr><td>400</td><td>Invalid input (bad base64, unparsable signature, not a PDF, size limit)</td></tr>
+          <tr><td>401</td><td>Authentication failure (missing, invalid, expired or revoked token)</td></tr>
+          <tr><td>403</td><td>Authorization failure (token lacks the scope)</td></tr>
+          <tr><td>404</td><td>The resource does not exist (no key for that serial, unknown user)</td></tr>
+          <tr><td>409</td><td>Conflict (key revoked, serial already registered, key in use)</td></tr>
+          <tr><td>429</td><td>Rate limit exceeded</td></tr>
+          <tr><td>500</td><td>Server-side failure — quote the <code>request_id</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:26px 0 10px;font-size:16px">Error envelope</h3>
+    <div class="codewrap">
 <pre>{
-  "status": "success",
-  "valid": true,
-  "signatures": [
-    { "cert_name": "Ram Sharma", "serial": "1A2B3C", "hash_ok": true,
-      "signature_ok": true, "cert_ok": true, "revoked": false,
-      "cert_expired": false,
-      "owner": { "user_id": 12, "username": "ram", "email": "ram@org.np",
-                 "full_name": "Ram Sharma" } }
-  ],
-  "signed_by_owner": true,
-  "self": true
+  "error": {
+    "code": "public_key_not_found",
+    "message": "No registered public key for this certificate.",
+    "request_id": "3f1c9a7be2d84a10"
+  }
 }</pre>
-<div class="note">An unsigned PDF is a verdict, not an error: <code>200</code> with
-<code>"valid": false</code> and <code>"signatures": []</code>.</div>
-  </div></div>
-</div>
+    </div>
+  </div>
+</section>
 
-<div class="endpoint">
-  <div class="row"><span class="pill get">GET</span>
-    <code class="path">/api/v1/verify/serial/{serial}/</code></div>
-  <div class="row"><div class="desc">
-    Pre-check: is a public key registered for this certificate serial? Nothing secret is
-    returned. Scope: <code>verify.text</code>
-  </div></div>
-  <div class="row"><div style="width:100%">
-<pre>{ "serial": "1A2B3C", "registered": true, "trusted": true,
-  "user_id": 12, "is_current": true }</pre>
-  </div></div>
-</div>
+<!-- ------------------------------------------------------- SDKs / code -->
+<section class="section" id="samples">
+  <div class="wrap">
+    <p class="eyebrow">SDKs &amp; examples</p>
+    <h2>Integrate with any HTTP client</h2>
+    <p class="sub">There are no vendor SDK packages to install — the API speaks plain HTTPS and
+      JSON. Any language with an HTTP client works.</p>
 
-<h2 id="users">Users</h2>
-<table class="boxed">
-  <tr><th>Method</th><th>Path</th><th>Scope</th><th>Purpose</th></tr>
-  <tr><td><span class="pill post">POST</span></td><td><code>/api/v1/users/</code></td><td><code>admin.users</code></td>
-      <td>Register a user. There is no public self-signup.</td></tr>
-  <tr><td><span class="pill get">GET</span></td><td><code>/api/v1/users/</code></td><td><code>admin.users</code></td>
-      <td>List users (paged, <code>?page=</code>, <code>?page_size=</code>).</td></tr>
-  <tr><td><span class="pill get">GET</span></td><td><code>/api/v1/users/{id}/</code></td><td>self or <code>admin.users</code></td>
-      <td>Retrieve one user.</td></tr>
-  <tr><td><span class="pill post">PATCH</span></td><td><code>/api/v1/users/{id}/</code></td><td>self or <code>admin.users</code></td>
-      <td>Update email / name / active flag.</td></tr>
-  <tr><td><span class="pill post">POST</span></td><td><code>/api/v1/users/{id}/set-password/</code></td><td><code>admin.users</code></td>
-      <td>Set a new password.</td></tr>
-  <tr><td><span class="pill get">GET</span></td><td><code>/api/v1/me/</code></td><td>any token</td>
-      <td>Who am I, and which scopes does this token hold.</td></tr>
-</table>
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>PDF verification</h3>
+        <p>Multipart upload, one signature result per signed field.</p>
+        <div class="codewrap" style="margin-top:12px">
+<pre>curl -X POST {{ base }}/api/v1/verify/pdf/ \
+  -H "Authorization: Token $API_KEY" \
+  -F "pdf_data=@document.pdf"</pre>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Public key upload</h3>
+        <p>Upload a <code>.p7b</code> bundle (max 64 KB). Repeatable per signer.</p>
+        <div class="codewrap" style="margin-top:12px">
+<pre>curl -X POST {{ base }}/api/v1/users/12/public-key/ \
+  -H "Authorization: Token $API_KEY" \
+  -F "file=@signer.p7b"</pre>
+        </div>
+      </div>
+    </div>
 
-<h2 id="tokens">API keys (tokens)</h2>
-<table class="boxed">
-  <tr><th>Method</th><th>Path</th><th>Scope</th><th>Purpose</th></tr>
-  <tr><td><span class="pill post">POST</span></td><td><code>/api/v1/tokens/</code></td><td><code>admin.tokens</code></td>
-      <td>Issue a token. Body: <code>user_id</code> (optional), <code>scopes</code> (required),
-          <code>description</code>, <code>expires_at</code>. The plaintext key is in the response.</td></tr>
-  <tr><td><span class="pill get">GET</span></td><td><code>/api/v1/tokens/</code></td><td><code>admin.tokens</code></td>
-      <td>List tokens — prefix and metadata only, never the secret.</td></tr>
-  <tr><td><span class="pill delete">DELETE</span></td><td><code>/api/v1/tokens/{id}/</code></td><td><code>admin.tokens</code></td>
-      <td>Revoke immediately (<code>revoked_at</code> is set).</td></tr>
-</table>
-<p>
-  Rotation: issue a second token, switch the client over, revoke the first. Tokens also stop
-  working automatically at <code>expires_at</code>, or if the user is deactivated.
-</p>
+    <div class="grid cols-3" style="margin-top:16px">
+      <div class="card"><h3>cURL</h3><p>Built-in on most systems — great for scripts and CI.</p></div>
+      <div class="card"><h3>Python</h3><p><code>requests</code> or <code>httpx</code>, standard libraries.</p></div>
+      <div class="card"><h3>JavaScript / Node</h3><p>Built-in <code>fetch</code> (Node 18+) or Axios.</p></div>
+      <div class="card"><h3>PHP</h3><p>cURL extension or Guzzle.</p></div>
+      <div class="card"><h3>Java</h3><p><code>HttpClient</code> (Java 11+) or any REST client.</p></div>
+      <div class="card"><h3>C# / .NET</h3><p><code>HttpClient</code> with <code>System.Text.Json</code>.</p></div>
+    </div>
 
-<h2 id="keys">Public keys</h2>
-<table class="boxed">
-  <tr><th>Method</th><th>Path</th><th>Scope</th><th>Purpose</th></tr>
-  <tr><td><span class="pill post">POST</span></td><td><code>/api/v1/users/{id}/public-key/</code></td>
-      <td>self or <code>admin.keys</code></td>
-      <td>Upload a <code>.p7b</code> certificate bundle (max 64 KB). The serial number is read
-          from the certificate, never sent by the client.</td></tr>
-  <tr><td><span class="pill get">GET</span></td><td><code>/api/v1/users/{id}/public-keys/</code></td>
-      <td>self or <code>admin.keys</code></td>
-      <td>All keys of the user: current, older trusted ones and revoked ones.</td></tr>
-  <tr><td><span class="pill post">POST</span></td><td><code>/api/v1/users/{id}/public-key/{key_id}/set-current/</code></td>
-      <td>self or <code>admin.keys</code></td>
-      <td>Mark the current key (display only — it does not untrust any other key).</td></tr>
-  <tr><td><span class="pill post">POST</span></td><td><code>/api/v1/users/{id}/public-key/{key_id}/revoke/</code></td>
-      <td><code>admin.keys</code></td>
-      <td>Stop trusting the key. Verification then answers <code>409 public_key_revoked</code>.</td></tr>
-  <tr><td><span class="pill delete">DELETE</span></td><td><code>/api/v1/users/{id}/public-key/{key_id}/</code></td>
-      <td><code>admin.keys</code></td>
-      <td>Delete a key, only if it has no verification history (<code>409 key_in_use</code>).</td></tr>
-</table>
+    <div class="note">A ready-made Postman collection is available:
+      <a href="{{ base }}/api/postman.json">download collection (JSON)</a>.</div>
+  </div>
+</section>
 
-<h2 id="trust-model">Multi-key trust</h2>
-<p>
-  A signer may own <strong>many</strong> public keys — an old one whose certificate has expired
-  together with a newly purchased one. Verification resolves a document by the
-  <em>certificate serial inside the signature</em>, across every non-revoked key.
-</p>
-<table class="boxed">
-  <tr><th>Event</th><th>Effect</th></tr>
-  <tr><td>Upload key K1</td><td>K1 is trusted and becomes the current key.</td></tr>
-  <tr><td>Upload key K2</td><td>K2 is added; <strong>K1 stays trusted</strong>.</td></tr>
-  <tr><td>Verify a document signed by K1</td><td>Still <code>valid: true</code>.</td></tr>
-  <tr><td>K1's certificate expires</td><td>K1 stays trusted; signatures made while it was valid keep verifying.</td></tr>
-  <tr><td>Revoke K1</td><td>The only way trust ends — verification answers <code>409</code>.</td></tr>
-</table>
+<!-- ----------------------------------------------------- security page -->
+<section class="section" id="security">
+  <div class="wrap">
+    <p class="eyebrow">Security &amp; privacy</p>
+    <h2>How we protect the service</h2>
+    <div class="grid cols-3">
+      <div class="card"><h3>HTTPS everywhere</h3><p>Requests are redirected to HTTPS; HSTS is enabled in production.</p></div>
+      <div class="card"><h3>Hashed tokens</h3><p>Only SHA-256 hashes of API keys are stored. Plaintext keys are shown once.</p></div>
+      <div class="card"><h3>Scoped access</h3><p>Each key carries only the scopes it needs; every endpoint enforces its scope.</p></div>
+      <div class="card"><h3>Data minimisation</h3><p>Verification logs store metadata (serial, verdict, duration) — never document contents or signature bytes.</p></div>
+      <div class="card"><h3>Upload validation</h3><p>Certificate bundles are parsed and validated; size limits are enforced on every input.</p></div>
+      <div class="card"><h3>No stack traces</h3><p>Errors are returned in a uniform JSON envelope with a request id, never internal details.</p></div>
+    </div>
+  </div>
+</section>
 
-<h2 id="verdict">Reading the verdict</h2>
-<table class="boxed">
-  <tr><th>Field</th><th>Meaning</th></tr>
-  <tr><td><code>valid</code></td><td>True only when every check below passes (and, for PDFs, when every signature passes).</td></tr>
-  <tr><td><code>hash_ok</code></td><td>The digest in the signature matches the document as supplied.</td></tr>
-  <tr><td><code>signature_ok</code></td><td>The cryptographic signature verifies with the public key.</td></tr>
-  <tr><td><code>cert_ok</code></td><td>The certificate chains to a trusted issuer and was valid when it signed.</td></tr>
-  <tr><td><code>revoked</code></td><td>The certificate appears in the CRL, or the key was revoked here.</td></tr>
-  <tr><td><code>cert_expired</code></td><td>Informational: the certificate is expired <em>now</em>.</td></tr>
-  <tr><td><code>self</code></td><td>The token owner owns the key that signed the document.</td></tr>
-</table>
+<!-- --------------------------------------------------------- changelog -->
+<section class="section" id="changelog">
+  <div class="wrap">
+    <p class="eyebrow">Changelog</p>
+    <h2>API changes</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Version</th><th>Change</th></tr></thead>
+        <tbody>
+          <tr><td><code>1.0.0</code></td><td>Text and PDF verification, multi-key public key registry,
+            scoped API tokens, users, audit logging, OpenAPI 3 schema.</td></tr>
+          <tr><td>additive</td><td><code>verification_id</code> and <code>verified_at</code> added to
+            verification responses. <code>Bearer</code> accepted as an alias for the
+            <code>Token</code> header. Readiness probe <code>/api/v1/health/ready/</code>. No existing
+            field renamed or removed.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
-<h2 id="errors">Error codes</h2>
-<p>Failures always use the same envelope:</p>
-<pre>{ "error": { "code": "public_key_not_found",
-             "message": "No registered public key for this certificate.",
-             "request_id": "3f1c…" } }</pre>
-<table class="boxed">
-  <tr><th>HTTP</th><th>code</th><th>When</th></tr>
-  <tr><td>400</td><td><code>invalid_base64</code></td><td><code>signed_text</code> is not valid base64.</td></tr>
-  <tr><td>400</td><td><code>signature_parse_failed</code></td><td>The CMS / signature could not be parsed.</td></tr>
-  <tr><td>400</td><td><code>text_too_large</code> · <code>payload_too_large</code> · <code>pdf_too_large</code></td><td>Size limits exceeded.</td></tr>
-  <tr><td>400</td><td><code>not_a_pdf</code> · <code>pdf_encrypted</code> · <code>too_many_signatures</code></td><td>PDF cannot be processed.</td></tr>
-  <tr><td>400</td><td><code>invalid_key_file</code> · <code>key_file_too_large</code></td><td>Uploaded certificate bundle is not usable.</td></tr>
-  <tr><td>401</td><td><code>unauthorized</code></td><td>Missing, invalid, expired or revoked token.</td></tr>
-  <tr><td>403</td><td><code>permission_denied</code></td><td>The token lacks the required scope.</td></tr>
-  <tr><td>404</td><td><code>public_key_not_found</code> · <code>user_not_found</code> · <code>key_not_found</code></td><td>The resource does not exist.</td></tr>
-  <tr><td>409</td><td><code>public_key_revoked</code></td><td>The key exists but is revoked.</td></tr>
-  <tr><td>409</td><td><code>serial_already_registered</code></td><td>Another user already owns that certificate.</td></tr>
-  <tr><td>409</td><td><code>key_in_use</code></td><td>The key has verification history and cannot be deleted.</td></tr>
-  <tr><td>429</td><td><code>throttled</code></td><td>Rate limit reached — retry after the window.</td></tr>
-  <tr><td>500</td><td><code>internal_error</code></td><td>Unexpected failure; quote <code>request_id</code> to support.</td></tr>
-</table>
+<!-- ------------------------------------------------------------- status -->
+<section class="section" id="status">
+  <div class="wrap">
+    <p class="eyebrow">System status</p>
+    <h2>Health endpoints</h2>
+    <p class="sub">These endpoints are public and return no internal infrastructure details.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Endpoint</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><a href="{{ base }}/api/v1/health/"><code>/api/v1/health/</code></a></td>
+              <td>Liveness — the application process is running</td></tr>
+          <tr><td><a href="{{ base }}/api/v1/health/ready/"><code>/api/v1/health/ready/</code></a></td>
+              <td>Readiness — the database is reachable (200 ready, 503 degraded)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
-<h2 id="limits">Limits &amp; throttling</h2>
-<div class="grid">
-  <div class="card"><div class="k">Text</div><div class="v">256 KB</div></div>
-  <div class="card"><div class="k">Signature payload</div><div class="v">1 MB</div></div>
-  <div class="card"><div class="k">PDF</div><div class="v">25 MB · 20 signatures</div></div>
-  <div class="card"><div class="k">Key file</div><div class="v">64 KB</div></div>
-  <div class="card"><div class="k">Keys per user</div><div class="v">20</div></div>
-  <div class="card"><div class="k">Rate limits</div><div class="v">verify 60/min per token · 300/min per user · 20/min anonymous</div></div>
-</div>
+<!-- ------------------------------------------------------------ support -->
+<section class="section" id="support">
+  <div class="wrap">
+    <p class="eyebrow">Support</p>
+    <h2>Need help?</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>Reporting a problem</h3>
+        <p>Include the <code>request_id</code> from the error body and the
+          <code>X-Request-Id</code> response header — it maps directly to the server log entry.</p>
+      </div>
+      <div class="card">
+        <h3>API versioning</h3>
+        <p>Endpoints are versioned in the path (<code>/api/v1/</code>). Existing behaviour is only
+          changed with a new version; new fields may be added to responses at any time.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
-<h2 id="ops">Health &amp; documentation</h2>
-<table class="boxed">
-  <tr><th>Method</th><th>Path</th><th>Auth</th><th>Purpose</th></tr>
-  <tr><td><span class="pill get">GET</span></td><td><code>/api/v1/health/</code></td><td>none</td><td>Liveness probe.</td></tr>
-  <tr><td><span class="pill get">GET</span></td><td><code>/api/docs/</code></td><td>none</td><td>Swagger UI.</td></tr>
-  <tr><td><span class="pill get">GET</span></td><td><code>/api/redoc/</code></td><td>none</td><td>ReDoc.</td></tr>
-  <tr><td><span class="pill get">GET</span></td><td><code>/api/schema/</code></td><td>none</td><td>OpenAPI 3 document (YAML or JSON).</td></tr>
-</table>
-
-
-<h2 id="objects">Response objects</h2>
-
-<h3>User</h3>
-<pre>{ "id": 12, "username": "ram", "email": "ram@org.np", "full_name": "Ram Sharma",
-  "is_active": true, "is_service_admin": false, "created_at": "2026-06-01T10:00:00Z" }</pre>
-
-<h3>API key (token)</h3>
-<pre>{ "id": "6f1d2c3b-8a44-4b21-9a0b-1c2d3e4f5a6b",
-  "token": "<32 hex chars>",        // returned by POST /tokens/ only
-  "token_prefix": "00000000", "scopes": ["verify.text", "verify.pdf"],
-  "description": "ERP integration", "created_at": "2026-06-01T10:00:00Z",
-  "last_used_at": null, "expires_at": null, "revoked_at": null }</pre>
-
-<h3>Public key</h3>
-<pre>{ "id": 31, "serial_number": "1A2B3C", "fingerprint": "9f2c…",
-  "subject": "CN=Ram Sharma", "issuer": "CN=Root CA",
-  "not_before": "2026-01-01T00:00:00Z", "not_after": "2028-01-01T00:00:00Z",
-  "is_current": true, "status": "trusted", "revoked_at": null,
-  "uploaded_at": "2026-06-01T10:00:00Z" }</pre>
-
-<h2 id="pagination">Pagination</h2>
-<p>List endpoints accept <code>?page=</code> and <code>?page_size=</code> (maximum 200):</p>
-<pre>{ "count": 42, "next": "{{ base }}/api/v1/users/?page=2", "previous": null,
-  "results": [ … ] }</pre>
-
-<h2 id="changelog">Changelog</h2>
-<table class="boxed">
-  <tr><th>Version</th><th>Notes</th></tr>
-  <tr><td><code>1.0.0</code></td>
-      <td>Initial release: text and PDF verification, multi-key public key registry,
-          scoped API keys, users, audit logging, OpenAPI 3 schema.</td></tr>
-</table>
-
-<h2 id="support">Support</h2>
-<p>
-  Every response includes an <code>X-Request-Id</code> header and the same value appears in
-  error bodies. Quote it when reporting a problem — it maps to the server log entry.
-</p>
-<pre>curl -i {{ base }}/api/v1/me/ -H "Authorization: Token &lt;key&gt;"
-# X-Request-Id: 3f1c9a…
-
-{"error": {"code": "unauthorized", "message": "Invalid token.",
-           "request_id": "3f1c9a…"}}</pre>
-
-<footer>
-  EMAS Verify · API v1.0.0 · <a href="?format=json">JSON version of this page</a>
-</footer>
 </main>
-</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <div class="brand" style="color:var(--text)">
+          <span class="mark" aria-hidden="true">EV</span> EMAS Verify
+        </div>
+        <p style="color:var(--muted);font-size:14px;margin:10px 0 0;max-width:42ch">
+          Digital signature verification API for EMAS documents.</p>
+      </div>
+      <div>
+        <h5>Documentation</h5>
+        {% if docs_enabled %}<a href="{{ base }}/api/docs/">Swagger UI</a>{% endif %}
+        {% if docs_enabled %}<a href="{{ base }}/api/redoc/">ReDoc</a>{% endif %}
+        <a href="{{ base }}/api/schema/">OpenAPI schema</a>
+        <a href="{{ base }}/api/postman.json">Postman collection</a>
+      </div>
+      <div>
+        <h5>Service</h5>
+        <a href="{{ base }}/api/v1/health/">Health</a>
+        <a href="#changelog">Changelog</a>
+        <a href="#support">Support</a>
+        <a href="?format=json">This page as JSON</a>
+      </div>
+    </div>
+    <div class="legal">
+      <span>EMAS Verify · API v1.0.0</span>
+      <span>Radiant Nepal</span>
+    </div>
+  </div>
+</footer>
+
 <script>
 (function () {
+  // theme ---------------------------------------------------------------
+  var root = document.documentElement;
+  var saved = null;
+  try { saved = localStorage.getItem("emas-theme"); } catch (e) {}
+  if (!saved) {
+    saved = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark" : "light";
+  }
+  root.setAttribute("data-theme", saved);
+  var themeBtn = document.getElementById("theme");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("emas-theme", next); } catch (e) {}
+    });
+  }
+
+  // mobile menu ---------------------------------------------------------
+  var menuBtn = document.getElementById("menubtn");
+  var nav = document.getElementById("mainnav");
+  if (menuBtn && nav) {
+    menuBtn.addEventListener("click", function () {
+      var open = nav.classList.toggle("open");
+      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    nav.addEventListener("click", function (e) {
+      if (e.target.tagName === "A") { nav.classList.remove("open"); }
+    });
+  }
+
+  // copy buttons --------------------------------------------------------
   document.querySelectorAll("pre").forEach(function (pre) {
     var wrap = document.createElement("div");
     wrap.className = "codewrap";
@@ -518,25 +741,28 @@ console.log((await pdfRes.json()).valid);</pre>
     btn.className = "copy";
     btn.type = "button";
     btn.textContent = "Copy";
-    btn.onclick = function () {
+    btn.addEventListener("click", function () {
+      if (!navigator.clipboard) { return; }
       navigator.clipboard.writeText(pre.innerText).then(function () {
         btn.textContent = "Copied";
         setTimeout(function () { btn.textContent = "Copy"; }, 1400);
       });
-    };
+    });
     wrap.appendChild(btn);
   });
 
+  // language tabs -------------------------------------------------------
   document.querySelectorAll(".tabs").forEach(function (box) {
-    box.querySelectorAll(".tabbtn").forEach(function (btn) {
-      btn.onclick = function () {
-        box.querySelectorAll(".tabbtn").forEach(function (b) { b.classList.remove("active"); });
-        btn.classList.add("active");
+    var buttons = box.querySelectorAll(".tabbtn");
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        buttons.forEach(function (b) { b.setAttribute("aria-selected", "false"); });
+        btn.setAttribute("aria-selected", "true");
         var name = btn.getAttribute("data-tab");
         box.querySelectorAll("pre[data-pane]").forEach(function (p) {
           p.style.display = (p.getAttribute("data-pane") === name) ? "block" : "none";
         });
-      };
+      });
     });
   });
 })();

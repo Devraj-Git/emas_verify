@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -43,3 +46,19 @@ def service_index(request):
         "base": request.build_absolute_uri("/").rstrip("/"),
         "docs_enabled": getattr(settings, "DOCS_ENABLED", True),
     })
+
+
+@require_GET
+def postman_collection(request):
+    """Downloadable Postman collection (v2.1) for the API."""
+    path = Path(settings.BASE_DIR) / "docs" / "postman_collection.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return JsonResponse(
+            {"error": {"code": "not_found", "message": "Collection not available."}},
+            status=404,
+        )
+    response = JsonResponse(data, json_dumps_params={"indent": 2})
+    response["Content-Disposition"] = 'attachment; filename="emas-verify.postman_collection.json"'
+    return response

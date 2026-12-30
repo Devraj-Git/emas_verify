@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    {% block head %}
+    <title>{{ title|default:"EMAS Verify — API Reference" }}</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% if favicon_href %}<link rel="icon" href="{{ favicon_href }}">{% endif %}
+    <link rel="stylesheet" href="{{ swagger_ui_css }}">
+    <style>
+      :root{
+        --navy:#0f172a; --blue:#1d4ed8; --blue-soft:#eef3ff;
+        --line:#e3e8f0; --muted:#5b6b82; --bg:#ffffff; --soft:#f6f8fc;
+      }
+      html{box-sizing:border-box;overflow-y:scroll}
+      *,*:after,*:before{box-sizing:inherit}
+      body{margin:0;background:var(--bg);
+           font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+           color:var(--navy)}
+
+      /* top bar */
+      .topbar{display:flex;align-items:center;gap:18px;padding:12px 22px;
+              border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:50}
+      .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--navy);
+             font-weight:700;letter-spacing:-.01em}
+      .brand .logo{width:26px;height:26px;border-radius:7px;background:var(--blue);
+                   display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700}
+      .brand small{font-weight:500;color:var(--muted);margin-left:6px;font-size:12px}
+      .topbar nav{display:flex;gap:16px;margin-left:auto;align-items:center;flex-wrap:wrap}
+      .topbar nav a{color:var(--muted);text-decoration:none;font-size:13.5px}
+      .topbar nav a:hover{color:var(--blue)}
+      .topbar nav a.btn{background:var(--blue);color:#fff;padding:7px 12px;border-radius:7px}
+      .topbar nav a.btn:hover{background:#1741b6;color:#fff}
+      @media(max-width:720px){ .topbar nav a:not(.btn){display:none} }
+
+      /* swagger tweaks */
+      .swagger-ui .topbar{display:none}
+      .swagger-ui{padding-top:10px}
+      .swagger-ui .info{margin:22px 0}
+      .swagger-ui .info .title{font-family:inherit;color:var(--navy);font-size:30px}
+      .swagger-ui .info .title small{background:var(--blue-soft);color:var(--blue);border-radius:20px;padding:2px 10px}
+      .swagger-ui .opblock-tag{font-family:inherit;font-size:20px;color:var(--navy);border-bottom:1px solid var(--line)}
+      .swagger-ui .opblock-tag:hover{background:var(--soft)}
+      .swagger-ui .opblock{border-radius:8px;box-shadow:none}
+      .swagger-ui .opblock .opblock-summary{border-radius:8px}
+      .swagger-ui .opblock.opblock-post{background:rgba(29,78,216,.05);border-color:#c7d7fb}
+      .swagger-ui .opblock.opblock-post .opblock-summary-method{background:var(--blue)}
+      .swagger-ui .opblock.opblock-get{background:rgba(5,150,105,.05);border-color:#b7e4d4}
+      .swagger-ui .opblock.opblock-get .opblock-summary-method{background:#059669}
+      .swagger-ui .opblock.opblock-delete{background:rgba(220,38,38,.05);border-color:#f5c2c2}
+      .swagger-ui .opblock.opblock-delete .opblock-summary-method{background:#dc2626}
+      .swagger-ui .btn.authorize{color:var(--blue);border-color:var(--blue)}
+      .swagger-ui .btn.authorize svg{fill:var(--blue)}
+      .swagger-ui .btn.execute{background:var(--blue);border-color:var(--blue)}
+      .swagger-ui .scheme-container{background:var(--soft);box-shadow:none;padding:14px 0}
+      .swagger-ui .model-box{border-radius:6px}
+      .swagger-ui code{background:var(--soft);border-radius:4px}
+      .swagger-ui .markdown code, .swagger-ui .renderedMarkdown code{background:var(--blue-soft);color:#12327a}
+      .swagger-ui .download-contents{font-size:12px}
+      .swagger-ui section.models{border-color:var(--line);border-radius:8px}
+      .swagger-ui .models h4{color:var(--muted)}
+      .hint{font-size:12.5px;color:var(--muted);padding:0 22px 4px}
+      .hint strong{color:var(--navy)}
+    </style>
+    {% endblock head %}
+  </head>
+  <body>
+    {% block body %}
+    <div class="topbar">
+      <a class="brand" href="/">
+        <span class="logo">EV</span>
+        EMAS Verify <small>API Reference</small>
+      </a>
+      <nav>
+        <a href="/">Developer portal</a>
+        <a href="/api/redoc/">ReDoc</a>
+        <a href="/api/schema/">OpenAPI YAML</a>
+        <a href="/api/schema/?format=json">JSON</a>
+        <a href="/api/postman.json">Postman</a>
+      </nav>
+    </div>
+    <div class="hint">
+      Use <strong>Authorize</strong> in the top-right to paste your API key
+      (<code>Authorization: Token &lt;key&gt;</code> or <code>Bearer &lt;key&gt;</code>).
+    </div>
+    <div id="swagger-ui"></div>
+    <script src="{{ swagger_ui_bundle }}"></script>
+    <script src="{{ swagger_ui_standalone }}"></script>
+    {% if script_url %}
+    <script src="{{ script_url }}"></script>
+    {% else %}
+    <script>
+    {% include template_name_js %}
+    </script>
+    {% endif %}
+    {% endblock %}
+  </body>
+</html>

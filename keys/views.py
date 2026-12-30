@@ -64,7 +64,7 @@ class PublicKeyListView(APIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
-        tags=["keys"],
+        tags=["Public Key Management"],
         summary="List a user's public keys",
         description="Every key the user has uploaded: current, old-but-still-trusted and revoked.",
         responses={200: PublicKeySerializer(many=True), 401: ERR_401,
@@ -84,7 +84,7 @@ class PublicKeyUploadView(APIView):
     parser_classes = [MultiPartParser, FormParser]
 
     @extend_schema(
-        tags=["keys"],
+        tags=["Public Key Management"],
         summary="Upload a public key for a user",
         description=(
             "Adds a trusted key. Repeatable: a user keeps every key they have uploaded, "
@@ -139,7 +139,7 @@ class PublicKeySetCurrentView(APIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
-        tags=["keys"],
+        tags=["Public Key Management"],
         summary="Mark a key as the user's current key",
         description="Display only - other keys stay trusted for verification.",
         request=None,
@@ -165,7 +165,7 @@ class PublicKeyRevokeView(APIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
-        tags=["keys"],
+        tags=["Public Key Management"],
         summary="Revoke a public key",
         description="The only way a key stops being trusted. Verification then returns 409.",
         request=None,
@@ -189,7 +189,7 @@ class PublicKeyDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
-        tags=["keys"],
+        tags=["Public Key Management"],
         summary="Delete a public key",
         description="Only allowed for a key with no verification history (otherwise 409).",
         responses={204: None, 401: ERR_401, 403: ERR_403, 404: ERR_404, 409: ERR_409},

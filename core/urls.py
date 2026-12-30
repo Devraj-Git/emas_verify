@@ -4,13 +4,14 @@ from django.urls import include, path
 from drf_spectacular.views import (SpectacularAPIView, SpectacularRedocView,
                                    SpectacularSwaggerView)
 
-from .views import service_index
+from .views import postman_collection, service_index
 
 urlpatterns = [
     path("", service_index, name="index"),
     path("api/v1/", include("accounts.urls")),
     path("api/v1/", include("keys.urls")),
     path("api/v1/", include("verification.urls")),
+    path("api/postman.json", postman_collection, name="postman"),
 ]
 
 if settings.DOCS_ENABLED:

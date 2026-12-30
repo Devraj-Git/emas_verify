@@ -54,11 +54,11 @@ ME_EXAMPLE = OpenApiExample(
 
 
 @extend_schema_view(
-    list=extend_schema(tags=["users"], summary="List users"),
-    retrieve=extend_schema(tags=["users"], summary="Retrieve a user"),
-    create=extend_schema(tags=["users"], summary="Register a user",
+    list=extend_schema(tags=["User Management"], summary="List users"),
+    retrieve=extend_schema(tags=["User Management"], summary="Retrieve a user"),
+    create=extend_schema(tags=["User Management"], summary="Register a user",
                          examples=[USER_CREATE_EXAMPLE]),
-    partial_update=extend_schema(tags=["users"], summary="Update a user"),
+    partial_update=extend_schema(tags=["User Management"], summary="Update a user"),
 )
 
 
@@ -77,7 +77,7 @@ class UserViewSet(viewsets.ModelViewSet):
             return [IsAuthenticated(), IsSelfOrScope()]
         return [IsAuthenticated(), HasScope()]
 
-    @extend_schema(tags=["users"], summary="Set a user's password", request=None,
+    @extend_schema(tags=["User Management"], summary="Set a user's password", request=None,
                    responses={200: None})
     @action(detail=True, methods=["post"], url_path="set-password")
     def set_password(self, request, pk=None):
@@ -91,8 +91,8 @@ class UserViewSet(viewsets.ModelViewSet):
 
 
 @extend_schema_view(
-    list=extend_schema(tags=["tokens"], summary="List API keys"),
-    retrieve=extend_schema(tags=["tokens"], summary="Retrieve an API key"),
+    list=extend_schema(tags=["Authentication & API Tokens"], summary="List API keys"),
+    retrieve=extend_schema(tags=["Authentication & API Tokens"], summary="Retrieve an API key"),
 )
 class ApiTokenViewSet(viewsets.ModelViewSet):
     """Issue / list / revoke API keys. The secret is returned once, at creation."""
@@ -110,7 +110,7 @@ class ApiTokenViewSet(viewsets.ModelViewSet):
             return qs
         return qs.filter(user=self.request.user)
 
-    @extend_schema(tags=["tokens"], summary="Issue an API key",
+    @extend_schema(tags=["Authentication & API Tokens"], summary="Issue an API key",
                    request=ApiTokenCreateSerializer,
                    responses={201: ApiTokenWithSecretSerializer},
                    examples=[TOKEN_CREATE_EXAMPLE, TOKEN_CREATED_EXAMPLE],
@@ -139,7 +139,7 @@ class ApiTokenViewSet(viewsets.ModelViewSet):
         body["token"] = plain
         return Response(body, status=status.HTTP_201_CREATED)
 
-    @extend_schema(tags=["tokens"], summary="Revoke an API key",
+    @extend_schema(tags=["Authentication & API Tokens"], summary="Revoke an API key",
                    responses={204: None, 200: None})
     def destroy(self, request, *args, **kwargs):
         token = self.get_object()
@@ -153,7 +153,7 @@ class ApiTokenViewSet(viewsets.ModelViewSet):
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
-    @extend_schema(tags=["users"], summary="Who am I / what scopes do I have",
+    @extend_schema(tags=["User Management"], summary="Who am I / what scopes do I have",
                    responses={200: MeSerializer}, examples=[ME_EXAMPLE])
 
     def get(self, request):
@@ -169,11 +169,42 @@ class MeView(APIView):
 
 
 class HealthView(APIView):
+    """Liveness: the process is up. Says nothing about dependencies."""
+
     authentication_classes = []
     permission_classes = [AllowAny]
 
-    @extend_schema(tags=["health"], summary="Liveness probe",
+    @extend_schema(tags=["System Health"], summary="Liveness probe",
+                   description="Returns 200 while the application process is running.",
                    auth=[], responses={200: None})
-
     def get(self, request):
-        return Response({"status": "ok"})
+        return Response({"status": "ok", "service": "emas-verify", "version": "1.0.0"})
+
+
+class HealthReadyView(APIView):
+    """Readiness: the service can serve requests (database reachable)."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(tags=["System Health"], summary="Readiness probe",
+                   description="Checks the database connection. 200 when ready, 503 when degraded.",
+                   auth=[], responses={200: None, 503: None})
+    def get(self, request):
+        from django.db import connection
+
+        checks = {}
+        ready = True
+        try:
+            with connection.cursor() as cur:
+                cur.execute("SELECT 1")
+                cur.fetchone()
+            checks["database"] = "ok"
+        except Exception:
+            checks["database"] = "unavailable"
+            ready = False
+
+        return Response(
+            {"status": "ready" if ready else "degraded", "checks": checks},
+            status=200 if ready else 503,
+        )

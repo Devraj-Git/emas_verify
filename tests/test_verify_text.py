@@ -27,6 +27,10 @@ def test_valid_signature(api, chain):
     assert r.data["results"][0]["hash_ok"] is True
     assert r.data["results"][0]["signature_ok"] is True
     assert r.data["results"][0]["cert_ok"] is True
+    # additive metadata
+    assert r.data["verification_id"].startswith("ver_")
+    assert r.data["verified_at"].endswith("Z")
+    assert r.data["kind"] == "text"
 
 
 def test_tampered_text(api, chain):

@@ -64,3 +64,17 @@ def test_me_returns_scopes(api):
     r = api["client"].get("/api/v1/me/")
     assert r.status_code == 200
     assert set(r.data["scopes"]) == {"verify.text", "verify.pdf", "admin.keys"}
+
+
+def test_bearer_keyword_accepted(admin, regular_user):
+    """Bearer is accepted as an alias for Token (backward compatible)."""
+    from accounts.models import ApiToken
+    from rest_framework.test import APIClient
+    from django.utils import timezone
+
+    token, plain = ApiToken.issue(user=regular_user, scopes=["verify.text"])
+    c = APIClient()
+    c.credentials(HTTP_AUTHORIZATION=f"Bearer {plain}")
+    r = c.get("/api/v1/me/")
+    assert r.status_code == 200
+    assert r.json()["username"] == "signer"

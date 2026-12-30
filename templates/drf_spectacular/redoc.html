@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    {% block head %}
+    <title>{{ title|default:"EMAS Verify — Reference" }}</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+      :root{ --navy:#0f172a; --blue:#1d4ed8; --line:#e3e8f0; --muted:#5b6b82; --bg:#ffffff; }
+      body{margin:0;padding:0;background:var(--bg);
+           font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+           color:var(--navy)}
+      .topbar{display:flex;align-items:center;gap:18px;padding:12px 22px;
+              border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:50}
+      .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--navy);
+             font-weight:700;letter-spacing:-.01em}
+      .brand .logo{width:26px;height:26px;border-radius:7px;background:var(--blue);
+                   display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700}
+      .brand small{font-weight:500;color:var(--muted);margin-left:6px;font-size:12px}
+      .topbar nav{display:flex;gap:16px;margin-left:auto;align-items:center;flex-wrap:wrap}
+      .topbar nav a{color:var(--muted);text-decoration:none;font-size:13.5px}
+      .topbar nav a:hover{color:var(--blue)}
+      .topbar nav a.btn{background:var(--blue);color:#fff;padding:7px 12px;border-radius:7px}
+      @media(max-width:720px){ .topbar nav a:not(.btn){display:none} }
+    </style>
+    {% endblock head %}
+  </head>
+  <body>
+    {% block body %}
+    <div class="topbar">
+      <a class="brand" href="/">
+        <span class="logo">EV</span>
+        EMAS Verify <small>Reference</small>
+      </a>
+      <nav>
+        <a href="/">Developer portal</a>
+        <a href="/api/docs/">Swagger UI</a>
+        <a href="/api/schema/">OpenAPI YAML</a>
+        <a href="/api/schema/?format=json">JSON</a>
+        <a href="/api/postman.json">Postman</a>
+      </nav>
+    </div>
+    {% if settings %}
+    <div id="redoc-container"></div>
+    <script src="{{ redoc_standalone }}"></script>
+    <script>
+      const redocSettings = {{ settings|safe }};
+      Redoc.init("{{ schema_url }}", redocSettings, document.getElementById('redoc-container'))
+    </script>
+    {% else %}
+    <redoc spec-url="{{ schema_url }}"></redoc>
+    <script src="{{ redoc_standalone }}"></script>
+    {% endif %}
+    {% endblock body %}
+  </body>
+</html>

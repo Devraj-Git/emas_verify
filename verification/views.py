@@ -104,7 +104,7 @@ class VerifyTextView(APIView):
     throttle_classes = [VerifyRateThrottle]
 
     @extend_schema(
-        tags=["verify"],
+        tags=["Text/CMS Verification"],
         summary="Verify signed text",
         description=(
             "Verifies a CMS/PKCS#7 signature (base64) over plain text against the public "
@@ -143,7 +143,7 @@ class VerifyPdfView(APIView):
     parser_classes = [MultiPartParser, FormParser]
 
     @extend_schema(
-        tags=["verify"],
+        tags=["PDF Verification"],
         summary="Verify a signed PDF",
         description=(
             "Verifies every signature field in the uploaded PDF. Each signature resolves "
@@ -180,7 +180,7 @@ class SerialCheckView(APIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
-        tags=["verify"],
+        tags=["Verification Results"],
         summary="Check a certificate serial",
         description="Returns whether a trusted public key is registered for this serial.",
         responses={200: SerialStatusSerializer, 401: ERR_401, 403: ERR_403},

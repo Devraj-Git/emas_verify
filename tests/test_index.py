@@ -9,7 +9,7 @@ def test_index_html():
     assert r.status_code == 200
     assert "text/html" in r["Content-Type"]
     body = r.content.decode()
-    assert "EMAS Verify API" in body
+    assert "Digital Signature Verification API" in body
     assert "/api/v1/verify/text/" in body
 
 
