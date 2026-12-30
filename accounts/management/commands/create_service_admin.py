@@ -21,12 +21,20 @@ class Command(BaseCommand):
             email=email, defaults={"username": username, "is_staff": True,
                                    "is_superuser": True, "is_service_admin": True}
         )
-        if created and options["password"]:
+        changed = []
+        if options["password"]:
             user.set_password(options["password"])
-            user.save()
-        if not user.is_service_admin:
-            user.is_service_admin = True
-            user.save(update_fields=["is_service_admin"])
+            changed.append("password")
+        for flag in ("is_staff", "is_superuser", "is_service_admin"):
+            if not getattr(user, flag):
+                setattr(user, flag, True)
+                changed.append(flag)
+        if changed:
+            user.save(update_fields=changed)
+        if changed:
+            self.stdout.write(self.style.NOTICE(
+                f"updated: {', '.join(changed)} -> admin login: /admin/  ({user.username})"
+            ))
 
         token, plain = new_api_key(user=user, scopes=["*"], description="bootstrap admin")
         self.stdout.write(self.style.SUCCESS(

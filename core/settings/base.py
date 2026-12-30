@@ -209,7 +209,12 @@ CRL_CACHE_TTL_SECONDS = env.int("CRL_CACHE_TTL_SECONDS", default=900)
 CRL_HTTP_TIMEOUT_SECONDS = env.int("CRL_HTTP_TIMEOUT_SECONDS", default=5)
 
 TOKEN_LAST_USED_THROTTLE_SECONDS = 60
-ADMIN_PATH = env.str("ADMIN_PATH", default="")
+# Django admin is available at /admin/ by default. Set ADMIN_PATH="" to disable it.
+ADMIN_PATH = env.str("ADMIN_PATH", default="admin/")
+
+# Admin login flow
+LOGIN_URL = "/admin/login/"
+LOGIN_REDIRECT_URL = "/admin/"
 
 # --- Logging -------------------------------------------------------------
 LOGGING = {
