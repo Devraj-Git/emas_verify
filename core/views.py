@@ -10,7 +10,7 @@ from django.views.decorators.http import require_GET
 def _index_payload(request):
     base = request.build_absolute_uri("/").rstrip("/")
     return {
-        "service": "EMAS Verify",
+        "service": "Dsigner Verify",
         "version": "1.0.0",
         "docs": f"{base}/api/docs/",
         "redoc": f"{base}/api/redoc/",
@@ -60,5 +60,5 @@ def postman_collection(request):
             status=404,
         )
     response = JsonResponse(data, json_dumps_params={"indent": 2})
-    response["Content-Disposition"] = 'attachment; filename="emas-verify.postman_collection.json"'
+    response["Content-Disposition"] = 'attachment; filename="dsigner-verify.postman_collection.json"'
     return response

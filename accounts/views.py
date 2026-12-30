@@ -178,7 +178,7 @@ class HealthView(APIView):
                    description="Returns 200 while the application process is running.",
                    auth=[], responses={200: None})
     def get(self, request):
-        return Response({"status": "ok", "service": "emas-verify", "version": "1.0.0"})
+        return Response({"status": "ok", "service": "dsigner-verify", "version": "1.0.0"})
 
 
 class HealthReadyView(APIView):

@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "EMAS Verify API",
+    "name": "Dsigner Verify API",
     "description": "Digital signature verification API. Auth: Authorization: Token <key>",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },

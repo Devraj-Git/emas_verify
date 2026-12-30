@@ -1,4 +1,4 @@
-# Deploying emas_verify on Vercel
+# Deploying Dsigner Verify on Vercel
 
 Vercel runs Django as a serverless function: the filesystem is ephemeral, so the two things
 that had to change were **the database** (Postgres, never SQLite) and **public key storage**

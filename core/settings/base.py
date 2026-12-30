@@ -1,5 +1,5 @@
 """
-Base settings for emas_verify.
+Base settings for Dsigner Verify.
 
 Everything here is environment-driven. No secret has a usable default:
 a missing SECRET_KEY or DEBUG value fails fast at import time.
@@ -142,8 +142,8 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "EMAS Verify API",
-    "DESCRIPTION": 'Signature verification service for EMAS documents. It verifies **CMS/PKCS#7-signed text** and **signed PDFs** against public keys that signers register through this same API.\n\n## Typical flow\n\n1. `POST /api/v1/users/` — register a signer *(scope `admin.users`)*\n2. `POST /api/v1/tokens/` — issue an API key for that user *(scope `admin.tokens`)*; the plaintext key is returned **once**\n3. `POST /api/v1/users/{id}/public-key/` — upload the signer\'s `.p7b` certificate bundle *(scope `admin.keys`)*; repeat for every key the signer owns\n4. `POST /api/v1/verify/text/` or `POST /api/v1/verify/pdf/` — verify a document\n\n## Authentication\n\nEvery endpoint except `/api/v1/health/` requires a token header:\n\n```\nAuthorization: Token <32-hex-char key>\n```\n\nTokens belong to one user and carry **scopes**:\n\n| Scope | Grants |\n|---|---|\n| `verify.text` | `POST /verify/text/`, `GET /verify/serial/{serial}/` |\n| `verify.pdf` | `POST /verify/pdf/` |\n| `admin.users` | create, list and update users |\n| `admin.keys` | upload a key for another user, revoke or delete a key |\n| `admin.tokens` | issue, list and revoke API tokens |\n| `*` | everything (bootstrap administrator only) |\n\n## Verdicts, not errors\n\nA document whose signature does not verify returns `200` with `"valid": false`. Non-2xx responses mean the *request* was wrong — malformed input, missing scope, unknown or revoked key.\n\n## Error envelope\n\n```json\n{"error": {"code": "public_key_not_found", "message": "No registered public key for this certificate.", "request_id": "3f1c..."}}\n```\n\nEvery response carries an `X-Request-Id` header — include it when contacting support.',
+    "TITLE": "Dsigner Verify API",
+    "DESCRIPTION": 'Signature verification service for Dsigner documents. It verifies **CMS/PKCS#7-signed text** and **signed PDFs** against public keys that signers register through this same API.\n\n## Typical flow\n\n1. `POST /api/v1/users/` — register a signer *(scope `admin.users`)*\n2. `POST /api/v1/tokens/` — issue an API key for that user *(scope `admin.tokens`)*; the plaintext key is returned **once**\n3. `POST /api/v1/users/{id}/public-key/` — upload the signer\'s `.p7b` certificate bundle *(scope `admin.keys`)*; repeat for every key the signer owns\n4. `POST /api/v1/verify/text/` or `POST /api/v1/verify/pdf/` — verify a document\n\n## Authentication\n\nEvery endpoint except `/api/v1/health/` requires a token header:\n\n```\nAuthorization: Token <32-hex-char key>\n```\n\nTokens belong to one user and carry **scopes**:\n\n| Scope | Grants |\n|---|---|\n| `verify.text` | `POST /verify/text/`, `GET /verify/serial/{serial}/` |\n| `verify.pdf` | `POST /verify/pdf/` |\n| `admin.users` | create, list and update users |\n| `admin.keys` | upload a key for another user, revoke or delete a key |\n| `admin.tokens` | issue, list and revoke API tokens |\n| `*` | everything (bootstrap administrator only) |\n\n## Verdicts, not errors\n\nA document whose signature does not verify returns `200` with `"valid": false`. Non-2xx responses mean the *request* was wrong — malformed input, missing scope, unknown or revoked key.\n\n## Error envelope\n\n```json\n{"error": {"code": "public_key_not_found", "message": "No registered public key for this certificate.", "request_id": "3f1c..."}}\n```\n\nEvery response carries an `X-Request-Id` header — include it when contacting support.',
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
@@ -196,7 +196,7 @@ SPECTACULAR_SETTINGS = {
         },
     },
     "SERVERS": [{"url": "/", "description": "This deployment"}],
-    "CONTACT": {"name": "EMAS Verify", "email": "support@org.np"},
+    "CONTACT": {"name": "Dsigner Verify", "email": "support@org.np"},
     "LICENSE": {"name": "Proprietary"},
     "EXTERNAL_DOCS": {"description": "Developer guide", "url": "/"},
     "SORT_OPERATIONS": False,

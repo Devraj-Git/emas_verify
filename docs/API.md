@@ -1,4 +1,4 @@
-# EMAS Verify — API quickstart
+# Dsigner Verify — API quickstart
 
 Base URL: `https://verify.example.np`. Everything is JSON except the PDF and key uploads,
 which are `multipart/form-data`.

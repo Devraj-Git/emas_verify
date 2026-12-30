@@ -20,4 +20,4 @@ def test_index_json_variants():
     r = c.get("/", HTTP_ACCEPT="application/json")
     import json
     assert r.status_code == 200
-    assert json.loads(r.content)["service"] == "EMAS Verify"
+    assert json.loads(r.content)["service"] == "Dsigner Verify"

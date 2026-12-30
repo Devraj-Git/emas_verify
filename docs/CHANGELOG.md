@@ -1,4 +1,4 @@
-# Changelog — EMAS Verify API
+# Changelog — Dsigner Verify API
 
 ## 1.0.0 — 2026-12-30
 

@@ -22,7 +22,7 @@ def test_swagger_and_redoc_load():
     c = APIClient()
     swagger = c.get("/api/docs/")
     assert swagger.status_code == 200
-    assert b"EMAS Verify" in swagger.content
+    assert b"Dsigner Verify" in swagger.content
     assert b"swagger-ui" in swagger.content
     assert c.get("/api/redoc/").status_code == 200
 
@@ -47,7 +47,7 @@ def test_postman_collection():
     r = APIClient().get("/api/postman.json")
     assert r.status_code == 200
     data = json.loads(r.content)
-    assert data["info"]["name"] == "EMAS Verify API"
+    assert data["info"]["name"] == "Dsigner Verify API"
     assert len(data["item"]) >= 4
 
 

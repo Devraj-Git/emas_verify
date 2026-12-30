@@ -4,13 +4,13 @@ from django.contrib.auth.admin import UserAdmin
 
 from .models import ApiToken, User
 
-admin.site.site_header = "EMAS Verify — Administration"
-admin.site.site_title = "EMAS Verify Admin"
+admin.site.site_header = "Dsigner Verify — Administration"
+admin.site.site_title = "Dsigner Verify Admin"
 admin.site.index_title = "Service data"
 
 
 @admin.register(User)
-class EmasUserAdmin(UserAdmin):
+class DsignerUserAdmin(UserAdmin):
     list_display = ("id", "username", "email", "full_name", "is_active",
                     "is_service_admin", "is_staff", "is_superuser", "date_joined")
     list_filter = ("is_active", "is_staff", "is_superuser", "is_service_admin")

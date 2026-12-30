@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EMAS Verify — Digital Signature Verification API</title>
+<title>Dsigner Verify — Digital Signature Verification API</title>
 <meta name="description" content="Verify digital signatures, validate document integrity and establish certificate trust through a developer-friendly API.">
 <style>
 /* ---------------------------------------------------------------- tokens */
@@ -181,7 +181,7 @@ footer.foot{border-top:1px solid var(--border);background:var(--bg-soft);padding
 <header class="top">
   <div class="wrap inner">
     <a class="brand" href="/">
-      <span class="mark" aria-hidden="true">EV</span> EMAS Verify
+      <span class="mark" aria-hidden="true">DV</span> Dsigner Verify
     </a>
     <nav class="main" id="mainnav" aria-label="Main navigation">
       <a href="#overview">Overview</a>
@@ -321,7 +321,7 @@ curl -X POST {{ base }}/api/v1/verify/text/ \
 import requests
 
 BASE = "{{ base }}/api/v1"
-API_KEY = os.environ["EMAS_API_KEY"]               # from POST /api/v1/tokens/
+API_KEY = os.environ["DSIGNER_API_KEY"]               # from POST /api/v1/tokens/
 SIGNED = open("signature.b64").read().strip()      # base64 CMS signature
 
 resp = requests.post(
@@ -359,7 +359,7 @@ if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`);
 const data = await res.json();
 console.log(data.valid, data.results);</pre>
         <pre data-pane="php" style="display:none"><?php
-$apiKey = getenv('EMAS_API_KEY');                        // from POST /api/v1/tokens/
+$apiKey = getenv('DSIGNER_API_KEY');                        // from POST /api/v1/tokens/
 $signed = trim(file_get_contents(__DIR__ . '/signature.b64'));
 
 $ch = curl_init("{{ base }}/api/v1/verify/text/");
@@ -391,7 +391,7 @@ var_dump($data['valid'], $data['results']);</pre>
 using System.Text;
 using System.Text.Json;
 
-var apiKey = Environment.GetEnvironmentVariable("EMAS_API_KEY");   // from POST /api/v1/tokens/
+var apiKey = Environment.GetEnvironmentVariable("DSIGNER_API_KEY");   // from POST /api/v1/tokens/
 var signed = File.ReadAllText("signature.b64").Trim();
 
 using var http = new HttpClient();
@@ -787,10 +787,10 @@ Console.WriteLine(doc.RootElement.GetProperty("valid").GetBoolean());</pre>
     <div class="cols">
       <div>
         <div class="brand" style="color:var(--text)">
-          <span class="mark" aria-hidden="true">EV</span> EMAS Verify
+          <span class="mark" aria-hidden="true">DV</span> Dsigner Verify
         </div>
         <p style="color:var(--muted);font-size:14px;margin:10px 0 0;max-width:42ch">
-          Digital signature verification API for EMAS documents.</p>
+          Digital signature verification API for Dsigner documents.</p>
       </div>
       <div>
         <h5>Documentation</h5>
@@ -808,7 +808,7 @@ Console.WriteLine(doc.RootElement.GetProperty("valid").GetBoolean());</pre>
       </div>
     </div>
     <div class="legal">
-      <span>EMAS Verify · API v1.0.0</span>
+      <span>Dsigner Verify · API v1.0.0</span>
       <span>Radiant Nepal</span>
     </div>
   </div>
@@ -819,7 +819,7 @@ Console.WriteLine(doc.RootElement.GetProperty("valid").GetBoolean());</pre>
   // theme ---------------------------------------------------------------
   var root = document.documentElement;
   var saved = null;
-  try { saved = localStorage.getItem("emas-theme"); } catch (e) {}
+  try { saved = localStorage.getItem("dsigner-theme"); } catch (e) {}
   if (!saved) {
     saved = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
       ? "dark" : "light";
@@ -830,7 +830,7 @@ Console.WriteLine(doc.RootElement.GetProperty("valid").GetBoolean());</pre>
     themeBtn.addEventListener("click", function () {
       var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
-      try { localStorage.setItem("emas-theme", next); } catch (e) {}
+      try { localStorage.setItem("dsigner-theme", next); } catch (e) {}
     });
   }
 
