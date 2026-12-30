@@ -53,3 +53,21 @@ def test_login_accepts_username_or_email(superuser):
     assert authenticate(username="root-admin", password="CurlTest12345!") is not None
     assert authenticate(username="root@example.com", password="CurlTest12345!") is not None
     assert authenticate(username="root@example.com", password="wrong-password") is None
+
+
+def test_admin_can_issue_api_key_and_sees_secret_once(superuser, regular_user):
+    from accounts.models import ApiToken
+    from django.test import Client
+
+    before = ApiToken.objects.filter(user=regular_user).count()
+    c = Client()
+    c.force_login(superuser)
+    r = c.post("/admin/accounts/user/",
+               {"action": "issue_api_key", "_selected_action": [str(regular_user.pk)]},
+               follow=True)
+    assert r.status_code == 200
+    assert ApiToken.objects.filter(user=regular_user).count() == before + 1
+
+    import re
+    match = re.search(r"[0-9a-f]{32}", r.content.decode())
+    assert match, "the freshly issued key should be displayed once in the admin message"

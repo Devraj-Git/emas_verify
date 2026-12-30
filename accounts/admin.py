@@ -1,5 +1,5 @@
 """Django admin for accounts: users and API tokens."""
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
 
 from .models import ApiToken, User
@@ -17,6 +17,25 @@ class EmasUserAdmin(UserAdmin):
     search_fields = ("username", "email", "full_name")
     ordering = ("-id",)
     readonly_fields = ("created_at", "updated_at", "last_login", "date_joined")
+    actions = ["issue_api_key"]
+
+    @admin.action(description="Issue a new API key (the secret is shown once)")
+    def issue_api_key(self, request, queryset):
+        from accounts.services import new_api_key
+
+        created = []
+        for user in queryset:
+            token, plain = new_api_key(
+                user=user,
+                scopes=["verify.text", "verify.pdf"],
+                description="issued from the Django admin",
+            )
+            created.append(f"{user.username} → {plain}  (id {token.id}, prefix {token.token_prefix})")
+        self.message_user(
+            request,
+            "Copy these now - they cannot be displayed again: " + "; ".join(created),
+            level=messages.WARNING,
+        )
 
 
 @admin.register(ApiToken)
@@ -38,3 +57,15 @@ class ApiTokenAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+    def changelist_view(self, request, extra_context=None):
+        messages.info(
+            request,
+            "API keys are stored as a SHA-256 hash, so an existing secret cannot be "
+            "displayed again. To get a key: select users in the Users list and run "
+            "“Issue a new API key”, or call POST /api/v1/tokens/.",
+        )
+        return super().changelist_view(request, extra_context)
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
