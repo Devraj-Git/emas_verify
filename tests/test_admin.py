@@ -45,3 +45,11 @@ def test_non_staff_user_cannot_open_admin(db):
     c = Client()
     c.force_login(user)
     assert c.get("/admin/").status_code == 302
+
+
+def test_login_accepts_username_or_email(superuser):
+    from django.contrib.auth import authenticate
+
+    assert authenticate(username="root-admin", password="CurlTest12345!") is not None
+    assert authenticate(username="root@example.com", password="CurlTest12345!") is not None
+    assert authenticate(username="root@example.com", password="wrong-password") is None
