@@ -141,24 +141,32 @@ REST_FRAMEWORK = {
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "EMAS Verify API",
-    "DESCRIPTION": (
-        "Verify CMS/PKCS#7 signatures over text and PDFs against registered public keys.\n\n"
-        "Typical flow: create user -> issue API token -> upload public key(s) -> verify.\n\n"
-        "Auth: `Authorization: Token <uuid>`. Tokens are scoped: verify.text, verify.pdf, "
-        "admin.users, admin.keys, admin.tokens."
-    ),
+    "DESCRIPTION": 'Signature verification service for EMAS documents. It verifies **CMS/PKCS#7-signed text** and **signed PDFs** against public keys that signers register through this same API.\n\n## Typical flow\n\n1. `POST /api/v1/users/` — register a signer *(scope `admin.users`)*\n2. `POST /api/v1/tokens/` — issue an API key for that user *(scope `admin.tokens`)*; the plaintext key is returned **once**\n3. `POST /api/v1/users/{id}/public-key/` — upload the signer\'s `.p7b` certificate bundle *(scope `admin.keys`)*; repeat for every key the signer owns\n4. `POST /api/v1/verify/text/` or `POST /api/v1/verify/pdf/` — verify a document\n\n## Authentication\n\nEvery endpoint except `/api/v1/health/` requires a token header:\n\n```\nAuthorization: Token <32-hex-char key>\n```\n\nTokens belong to one user and carry **scopes**:\n\n| Scope | Grants |\n|---|---|\n| `verify.text` | `POST /verify/text/`, `GET /verify/serial/{serial}/` |\n| `verify.pdf` | `POST /verify/pdf/` |\n| `admin.users` | create, list and update users |\n| `admin.keys` | upload a key for another user, revoke or delete a key |\n| `admin.tokens` | issue, list and revoke API tokens |\n| `*` | everything (bootstrap administrator only) |\n\n## Verdicts, not errors\n\nA document whose signature does not verify returns `200` with `"valid": false`. Non-2xx responses mean the *request* was wrong — malformed input, missing scope, unknown or revoked key.\n\n## Error envelope\n\n```json\n{"error": {"code": "public_key_not_found", "message": "No registered public key for this certificate.", "request_id": "3f1c..."}}\n```\n\nEvery response carries an `X-Request-Id` header — include it when contacting support.',
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    "SCHEMA_PATH_PREFIX": "/api/v1",
     "TAGS": [
-        {"name": "verify", "description": "Signature verification"},
-        {"name": "users", "description": "Account management"},
-        {"name": "keys", "description": "Public key management"},
-        {"name": "tokens", "description": "API token management"},
-        {"name": "health", "description": "Service health"},
+        {"name": "verify", "description": "Signature verification — text, PDF and serial lookup."},
+        {"name": "users", "description": "Signer accounts: register, list, update, password reset."},
+        {"name": "tokens", "description": "API keys: issue (secret shown once), list, revoke."},
+        {"name": "keys", "description": "Public certificate bundles (multi-key, revocable)."},
+        {"name": "health", "description": "Liveness probe."},
     ],
-    "SWAGGER_UI_SETTINGS": {"persistAuthorization": True, "displayRequestDuration": True},
+    "SWAGGER_UI_SETTINGS": {
+        "persistAuthorization": True,
+        "displayRequestDuration": True,
+        "filter": True,
+        "tryItOutEnabled": True,
+        "defaultModelsExpandDepth": 1,
+        "docExpansion": "list",
+    },
     "SECURITY": [{"TokenAuth": []}],
+    "SERVERS": [{"url": "/", "description": "This deployment"}],
+    "CONTACT": {"name": "EMAS Verify", "email": "support@org.np"},
+    "LICENSE": {"name": "Proprietary"},
+    "EXTERNAL_DOCS": {"description": "Developer guide", "url": "/"},
+    "SORT_OPERATIONS": False,
 }
 
 DOCS_ENABLED = env.bool("DOCS_ENABLED", default=True)

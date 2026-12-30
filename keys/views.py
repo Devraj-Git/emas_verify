@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.utils import timezone
-from drf_spectacular.utils import OpenApiResponse, extend_schema
+from drf_spectacular.utils import OpenApiExample, OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
@@ -39,6 +39,25 @@ def _target_user(request, user_id):
     return user
 
 
+KEY_UPLOAD_RESULT = OpenApiExample(
+    "Key trusted",
+    value={"id": 31, "serial_number": "1A2B3C", "fingerprint": "9f2c...", "subject": "CN=Ram Sharma",
+           "issuer": "CN=Root CA", "not_before": "2026-01-01T00:00:00Z",
+           "not_after": "2028-01-01T00:00:00Z", "is_current": True,
+           "status": "trusted", "revoked_at": None, "uploaded_at": "2026-06-01T10:00:00Z"},
+    response_only=True,
+)
+
+KEY_LIST_EXAMPLE = OpenApiExample(
+    "Two keys, both trusted",
+    value={"count": 2, "results": [
+        {"id": 32, "serial_number": "9E4F5A", "is_current": True, "status": "trusted"},
+        {"id": 31, "serial_number": "1A2B3C", "is_current": False, "status": "trusted"},
+    ]},
+    response_only=True,
+)
+
+
 class PublicKeyListView(APIView):
     """GET /api/v1/users/{id}/public-keys/"""
 
@@ -50,6 +69,7 @@ class PublicKeyListView(APIView):
         description="Every key the user has uploaded: current, old-but-still-trusted and revoked.",
         responses={200: PublicKeySerializer(many=True), 401: ERR_401,
                    403: ERR_403, 404: ERR_404},
+        examples=[KEY_LIST_EXAMPLE],
     )
     def get(self, request, user_id):
         user = _target_user(request, user_id)
@@ -75,6 +95,7 @@ class PublicKeyUploadView(APIView):
         responses={201: PublicKeySerializer, 200: PublicKeySerializer,
                    400: ERR_400, 401: ERR_401, 403: ERR_403,
                    404: ERR_404, 409: ERR_409},
+        examples=[KEY_UPLOAD_RESULT],
     )
     def post(self, request, user_id):
         user = _target_user(request, user_id)

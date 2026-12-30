@@ -48,6 +48,44 @@ INVALID_TEXT_EXAMPLE = OpenApiExample(
 )
 
 
+SIGNED_TEXT_REQUEST = OpenApiExample(
+    "Signed text request",
+    value={"text": "hello signed world",
+           "signed_text": "MIIF...base64 of CMS SignedData..."},
+    request_only=True,
+)
+
+VALID_PDF_EXAMPLE = OpenApiExample(
+    "Valid PDF (one signature)",
+    value={
+        "status": "success", "valid": True,
+        "signatures": [{
+            "cert_name": "Ram Sharma", "serial": "1A2B3C", "hash_ok": True,
+            "signature_ok": True, "cert_ok": True, "revoked": False,
+            "cert_expired": False,
+            "owner": {"user_id": 12, "username": "ram", "email": "ram@org.np",
+                      "full_name": "Ram Sharma"},
+        }],
+        "signed_by_owner": True, "self": True,
+    },
+    response_only=True,
+)
+
+UNSIGNED_PDF_EXAMPLE = OpenApiExample(
+    "PDF with no signature (a verdict, not an error)",
+    value={"status": "success", "valid": False, "signatures": [],
+           "signed_by_owner": False, "self": False},
+    response_only=True,
+)
+
+SERIAL_EXAMPLE = OpenApiExample(
+    "Registered and trusted",
+    value={"serial": "1A2B3C", "registered": True, "trusted": True,
+           "user_id": 12, "is_current": True},
+    response_only=True,
+)
+
+
 def _token(request):
     return getattr(request, "auth", None)
 
@@ -80,7 +118,7 @@ class VerifyTextView(APIView):
             400: ERR_400, 401: ERR_401, 403: ERR_403,
             404: ERR_404, 409: ERR_409, 429: ERR_429,
         },
-        examples=[VALID_TEXT_EXAMPLE, INVALID_TEXT_EXAMPLE],
+        examples=[SIGNED_TEXT_REQUEST, VALID_TEXT_EXAMPLE, INVALID_TEXT_EXAMPLE],
     )
     def post(self, request):
         token = _require(request, "verify.text")
@@ -120,6 +158,7 @@ class VerifyPdfView(APIView):
             400: ERR_400, 401: ERR_401, 403: ERR_403,
             404: ERR_404, 409: ERR_409, 429: ERR_429,
         },
+        examples=[VALID_PDF_EXAMPLE, UNSIGNED_PDF_EXAMPLE],
     )
     def post(self, request):
         token = _require(request, "verify.pdf")
@@ -145,6 +184,7 @@ class SerialCheckView(APIView):
         summary="Check a certificate serial",
         description="Returns whether a trusted public key is registered for this serial.",
         responses={200: SerialStatusSerializer, 401: ERR_401, 403: ERR_403},
+        examples=[SERIAL_EXAMPLE],
     )
     def get(self, request, serial):
         _require(request, "verify.text")

@@ -58,6 +58,16 @@
   .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
   .card .k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
   .card .v{font-size:15px;margin-top:4px;word-break:break-word;overflow-wrap:anywhere}
+  .codewrap{position:relative}
+  .codewrap pre{margin:0 0 14px}
+  .copy{position:absolute;top:8px;right:8px;background:var(--panel2);color:var(--muted);
+        border:1px solid var(--line);border-radius:6px;font-size:11px;padding:3px 9px;cursor:pointer}
+  .copy:hover{color:var(--text);border-color:var(--accent)}
+  .tabs{margin:16px 0}
+  .tabbtns{display:flex;gap:6px;margin-bottom:8px}
+  .tabbtn{background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+          border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer}
+  .tabbtn.active{color:#fff;border-color:var(--accent);background:#1d2c46}
   footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
   @media(max-width:900px){
     nav{display:none}
@@ -87,6 +97,7 @@
   <a href="#base-url">Base URL</a>
   <a href="#auth">Authentication</a>
   <a href="#quickstart">Quick start</a>
+  <a href="#samples">Code samples</a>
 
   <h4>Reference</h4>
   <a href="#verify">Verification</a>
@@ -98,8 +109,12 @@
   <h4>Concepts</h4>
   <a href="#verdict">Reading the verdict</a>
   <a href="#trust-model">Multi-key trust</a>
+  <a href="#objects">Response objects</a>
   <a href="#errors">Error codes</a>
   <a href="#limits">Limits &amp; throttling</a>
+  <a href="#pagination">Pagination</a>
+  <a href="#changelog">Changelog</a>
+  <a href="#support">Support</a>
 
   <h4>Machine</h4>
   {% if docs_enabled %}
@@ -171,7 +186,13 @@
 
 <h2 id="quickstart">Quick start</h2>
 <p>Five calls from zero to a verified document:</p>
-<pre># 1 — register a user                            (scope: admin.users)
+<div class="tabs" id="samples">
+  <div class="tabbtns">
+    <button class="tabbtn active" data-tab="sh">shell</button>
+    <button class="tabbtn" data-tab="py">python</button>
+    <button class="tabbtn" data-tab="js">javascript</button>
+  </div>
+  <pre data-pane="sh"># 1 — register a user                            (scope: admin.users)
 curl -X POST {{ base }}/api/v1/users/ \
   -H "Authorization: Token $ADMIN_TOKEN" \
   -H 'Content-Type: application/json' \
@@ -182,13 +203,10 @@ curl -X POST {{ base }}/api/v1/tokens/ \
   -H "Authorization: Token $ADMIN_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"user_id":12,"scopes":["verify.text","verify.pdf"],"description":"ERP"}'
-# → {"token":"<uuid>", ...}      store it now, it is shown once
 
 # 3 — upload the user's public key (.p7b)        (scope: admin.keys)
 curl -X POST {{ base }}/api/v1/users/12/public-key/ \
-  -H "Authorization: Token $USER_TOKEN" \
-  -F 'file=@cert.p7b'
-# → {"serial_number":"1A2B3C","status":"trusted", ...}
+  -H "Authorization: Token $USER_TOKEN" -F 'file=@cert.p7b'
 
 # 4 — verify signed text                         (scope: verify.text)
 curl -X POST {{ base }}/api/v1/verify/text/ \
@@ -198,8 +216,54 @@ curl -X POST {{ base }}/api/v1/verify/text/ \
 
 # 5 — verify a signed PDF                        (scope: verify.pdf)
 curl -X POST {{ base }}/api/v1/verify/pdf/ \
-  -H "Authorization: Token $USER_TOKEN" \
-  -F 'pdf_data=@signed.pdf'</pre>
+  -H "Authorization: Token $USER_TOKEN" -F 'pdf_data=@signed.pdf'</pre>
+  <pre data-pane="py" style="display:none">import requests
+
+BASE = "{{ base }}/api/v1"
+ADMIN = {"Authorization": "Token <admin key>"}
+USER  = {"Authorization": "Token <user key>"}
+
+requests.post(f"{BASE}/users/", headers={**ADMIN, "Content-Type": "application/json"},
+              json={"username": "ram", "email": "ram@org.np",
+                    "full_name": "Ram Sharma", "password": "<password>"})
+
+r = requests.post(f"{BASE}/tokens/", headers={**ADMIN, "Content-Type": "application/json"},
+                  json={"user_id": 12, "scopes": ["verify.text", "verify.pdf"]})
+user_key = r.json()["token"]                       # shown once
+
+with open("cert.p7b", "rb") as fh:
+    requests.post(f"{BASE}/users/12/public-key/", headers=USER, files={"file": fh})
+
+r = requests.post(f"{BASE}/verify/text/", headers=USER,
+                  json={"text": "hello world", "signed_text": "<base64>"})
+print(r.json()["valid"])
+
+with open("signed.pdf", "rb") as fh:
+    r = requests.post(f"{BASE}/verify/pdf/", headers=USER, files={"pdf_data": fh})
+print(r.json()["valid"], r.json()["signatures"][0]["owner"])</pre>
+  <pre data-pane="js" style="display:none">const BASE = "{{ base }}/api/v1";
+const headers = (token) => ({ Authorization: `Token ${token}`,
+                             "Content-Type": "application/json" });
+
+// verify signed text
+const res = await fetch(`${BASE}/verify/text/`, {
+  method: "POST",
+  headers: headers(USER_TOKEN),
+  body: JSON.stringify({ text: "hello world", signed_text: base64Signature }),
+});
+const data = await res.json();
+console.log(data.valid, data.results[0]);
+
+// verify a signed PDF
+const form = new FormData();
+form.append("pdf_data", file);
+const pdfRes = await fetch(`${BASE}/verify/pdf/`, {
+  method: "POST",
+  headers: { Authorization: `Token ${USER_TOKEN}` },
+  body: form,
+});
+console.log((await pdfRes.json()).valid);</pre>
+</div>
 
 <h2 id="verify">Verification</h2>
 
@@ -393,10 +457,89 @@ curl -X POST {{ base }}/api/v1/verify/pdf/ \
   <tr><td><span class="pill get">GET</span></td><td><code>/api/schema/</code></td><td>none</td><td>OpenAPI 3 document (YAML or JSON).</td></tr>
 </table>
 
+
+<h2 id="objects">Response objects</h2>
+
+<h3>User</h3>
+<pre>{ "id": 12, "username": "ram", "email": "ram@org.np", "full_name": "Ram Sharma",
+  "is_active": true, "is_service_admin": false, "created_at": "2026-06-01T10:00:00Z" }</pre>
+
+<h3>API key (token)</h3>
+<pre>{ "id": "6f1d2c3b-8a44-4b21-9a0b-1c2d3e4f5a6b",
+  "token": "<32 hex chars>",        // returned by POST /tokens/ only
+  "token_prefix": "00000000", "scopes": ["verify.text", "verify.pdf"],
+  "description": "ERP integration", "created_at": "2026-06-01T10:00:00Z",
+  "last_used_at": null, "expires_at": null, "revoked_at": null }</pre>
+
+<h3>Public key</h3>
+<pre>{ "id": 31, "serial_number": "1A2B3C", "fingerprint": "9f2c…",
+  "subject": "CN=Ram Sharma", "issuer": "CN=Root CA",
+  "not_before": "2026-01-01T00:00:00Z", "not_after": "2028-01-01T00:00:00Z",
+  "is_current": true, "status": "trusted", "revoked_at": null,
+  "uploaded_at": "2026-06-01T10:00:00Z" }</pre>
+
+<h2 id="pagination">Pagination</h2>
+<p>List endpoints accept <code>?page=</code> and <code>?page_size=</code> (maximum 200):</p>
+<pre>{ "count": 42, "next": "{{ base }}/api/v1/users/?page=2", "previous": null,
+  "results": [ … ] }</pre>
+
+<h2 id="changelog">Changelog</h2>
+<table class="boxed">
+  <tr><th>Version</th><th>Notes</th></tr>
+  <tr><td><code>1.0.0</code></td>
+      <td>Initial release: text and PDF verification, multi-key public key registry,
+          scoped API keys, users, audit logging, OpenAPI 3 schema.</td></tr>
+</table>
+
+<h2 id="support">Support</h2>
+<p>
+  Every response includes an <code>X-Request-Id</code> header and the same value appears in
+  error bodies. Quote it when reporting a problem — it maps to the server log entry.
+</p>
+<pre>curl -i {{ base }}/api/v1/me/ -H "Authorization: Token &lt;key&gt;"
+# X-Request-Id: 3f1c9a…
+
+{"error": {"code": "unauthorized", "message": "Invalid token.",
+           "request_id": "3f1c9a…"}}</pre>
+
 <footer>
   EMAS Verify · API v1.0.0 · <a href="?format=json">JSON version of this page</a>
 </footer>
 </main>
 </div>
+<script>
+(function () {
+  document.querySelectorAll("pre").forEach(function (pre) {
+    var wrap = document.createElement("div");
+    wrap.className = "codewrap";
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+    var btn = document.createElement("button");
+    btn.className = "copy";
+    btn.type = "button";
+    btn.textContent = "Copy";
+    btn.onclick = function () {
+      navigator.clipboard.writeText(pre.innerText).then(function () {
+        btn.textContent = "Copied";
+        setTimeout(function () { btn.textContent = "Copy"; }, 1400);
+      });
+    };
+    wrap.appendChild(btn);
+  });
+
+  document.querySelectorAll(".tabs").forEach(function (box) {
+    box.querySelectorAll(".tabbtn").forEach(function (btn) {
+      btn.onclick = function () {
+        box.querySelectorAll(".tabbtn").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        var name = btn.getAttribute("data-tab");
+        box.querySelectorAll("pre[data-pane]").forEach(function (p) {
+          p.style.display = (p.getAttribute("data-pane") === name) ? "block" : "none";
+        });
+      };
+    });
+  });
+})();
+</script>
 </body>
 </html>

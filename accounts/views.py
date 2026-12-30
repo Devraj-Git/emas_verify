@@ -5,7 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from drf_spectacular.utils import extend_schema, extend_schema_view
+from drf_spectacular.utils import OpenApiExample, extend_schema, extend_schema_view
 
 from core.exceptions import ApiError
 from .models import ApiToken
@@ -22,12 +22,46 @@ from .serializers import (
 User = get_user_model()
 
 
+USER_CREATE_EXAMPLE = OpenApiExample(
+    "Register a signer",
+    value={"username": "ram", "email": "ram@org.np", "full_name": "Ram Sharma",
+           "password": "<at least 8 characters>"},
+    request_only=True,
+)
+
+TOKEN_CREATE_EXAMPLE = OpenApiExample(
+    "Issue a scoped key",
+    value={"user_id": 12, "scopes": ["verify.text", "verify.pdf"],
+           "description": "ERP integration", "expires_at": "2027-01-01T00:00:00Z"},
+    request_only=True,
+)
+
+TOKEN_CREATED_EXAMPLE = OpenApiExample(
+    "Key created (secret shown once)",
+    value={"id": "6f1d2c3b-8a44-4b21-9a0b-1c2d3e4f5a6b",
+           "token": "abcdef0123456789abcdef0123456789",
+           "token_prefix": "abcdef01", "scopes": ["verify.text", "verify.pdf"],
+           "description": "ERP integration", "expires_at": None, "revoked_at": None},
+    response_only=True,
+)
+
+ME_EXAMPLE = OpenApiExample(
+    "Current token",
+    value={"id": 12, "username": "ram", "email": "ram@org.np", "full_name": "Ram Sharma",
+           "is_service_admin": False, "scopes": ["verify.text", "verify.pdf"]},
+    response_only=True,
+)
+
+
 @extend_schema_view(
     list=extend_schema(tags=["users"], summary="List users"),
     retrieve=extend_schema(tags=["users"], summary="Retrieve a user"),
-    create=extend_schema(tags=["users"], summary="Register a user"),
+    create=extend_schema(tags=["users"], summary="Register a user",
+                         examples=[USER_CREATE_EXAMPLE]),
     partial_update=extend_schema(tags=["users"], summary="Update a user"),
 )
+
+
 class UserViewSet(viewsets.ModelViewSet):
     """User registration and management (API only)."""
 
@@ -79,6 +113,7 @@ class ApiTokenViewSet(viewsets.ModelViewSet):
     @extend_schema(tags=["tokens"], summary="Issue an API key",
                    request=ApiTokenCreateSerializer,
                    responses={201: ApiTokenWithSecretSerializer},
+                   examples=[TOKEN_CREATE_EXAMPLE, TOKEN_CREATED_EXAMPLE],
                    description="The plaintext key is returned once and never again.")
     def create(self, request, *args, **kwargs):
         serializer = ApiTokenCreateSerializer(data=request.data)
@@ -119,7 +154,7 @@ class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(tags=["users"], summary="Who am I / what scopes do I have",
-                   responses={200: MeSerializer})
+                   responses={200: MeSerializer}, examples=[ME_EXAMPLE])
 
     def get(self, request):
         token = getattr(request, "auth", None)
