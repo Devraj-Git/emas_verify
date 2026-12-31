@@ -40,3 +40,5 @@ def test_portal_is_responsive_ready():
     assert 'name="viewport" content="width=device-width, initial-scale=1"' in body
     assert "@media (max-width:760px)" in body and "@media (max-width:480px)" in body
     assert 'id="menubtn"' in body and "minmax(0,1fr)" in body
+    # long URLs / paths must be able to break instead of widening the page
+    assert "overflow-wrap:anywhere" in body
