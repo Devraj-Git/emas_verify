@@ -122,10 +122,12 @@ tr:last-child td{border-bottom:none}
 
 /* ----------------------------------------------------------------- code */
 .codewrap{position:relative}
+.codewrap.has-copy>pre{padding-top:38px}
 .copy{position:absolute;top:9px;right:9px;background:var(--code-border);color:var(--code-text);
        border:1px solid #2c3f63;border-radius:6px;font-size:11px;padding:4px 9px;cursor:pointer;
-       font-family:var(--font)}
+       font-family:var(--font);z-index:1}
 .copy:hover{background:#243754}
+.copy.tabcopy{position:static;margin-left:auto;align-self:center}
 .tabs{margin:18px 0}
 .tabbtns{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .tabbtn{background:var(--bg-soft);border:1px solid var(--border);color:var(--muted);
@@ -497,7 +499,7 @@ Console.WriteLine(doc.RootElement.GetProperty("valid").GetBoolean());</pre>
       <code>Authorization</code> header.</p>
 
     <div class="codewrap">
-<pre>Authorization: Token 46300134a0734bfaadc9feebf520057c</pre>
+<pre>Authorization: Token $API_KEY</pre>
     </div>
     <div class="note">The header prefix is case-insensitive: <code>Token</code> is the native
       format and <code>Bearer</code> is accepted as well for generic HTTP clients. The key
@@ -514,7 +516,7 @@ Console.WriteLine(doc.RootElement.GetProperty("valid").GetBoolean());</pre>
               <td>UUID, e.g. <code>6f1d2c3b-8a44-4b21-9a0b-1c2d3e4f5a6b</code></td>
               <td>The <strong>record</strong>: <code>DELETE /tokens/{id}/</code>, admin listing</td></tr>
           <tr><td><code>token</code></td>
-              <td>32 hex chars, e.g. <code>46300134a0734bfaadc9feebf520057c</code></td>
+              <td>32 hex chars, e.g. <code>0f1e2d3c4b5a69788796a5b4c3d2e1f0</code></td>
               <td>The <strong>secret</strong>: the value sent in <code>Authorization: Token …</code></td></tr>
           <tr><td><code>token_prefix</code></td>
               <td>First 8 chars of the secret</td>
@@ -873,23 +875,55 @@ Console.WriteLine(doc.RootElement.GetProperty("valid").GetBoolean());</pre>
   }
 
   // copy buttons --------------------------------------------------------
-  document.querySelectorAll("pre").forEach(function (pre) {
-    var wrap = document.createElement("div");
-    wrap.className = "codewrap";
-    pre.parentNode.insertBefore(wrap, pre);
-    wrap.appendChild(pre);
-    var btn = document.createElement("button");
-    btn.className = "copy";
-    btn.type = "button";
-    btn.textContent = "Copy";
+  function copyTo(btn, getText) {
     btn.addEventListener("click", function () {
-      if (!navigator.clipboard) { return; }
-      navigator.clipboard.writeText(pre.innerText).then(function () {
+      var text = getText();
+      if (!text || !navigator.clipboard) { return; }
+      navigator.clipboard.writeText(text).then(function () {
         btn.textContent = "Copied";
         setTimeout(function () { btn.textContent = "Copy"; }, 1400);
       });
     });
+  }
+
+  document.querySelectorAll("pre").forEach(function (pre) {
+    // Language tabs get one button for the whole block (see below).
+    if (pre.hasAttribute("data-pane")) { return; }
+    // reuse the wrapper from the markup - never nest two of them
+    var wrap = (pre.parentElement && pre.parentElement.classList.contains("codewrap"))
+      ? pre.parentElement : null;
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "codewrap";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+    }
+    if (wrap.querySelector(".copy")) { return; }   // one button per block
+    wrap.classList.add("has-copy");
+    var btn = document.createElement("button");
+    btn.className = "copy";
+    btn.type = "button";
+    btn.textContent = "Copy";
+    copyTo(btn, function () { return pre.innerText; });
     wrap.appendChild(btn);
+  });
+
+  // one copy button per tabbed sample, copying whichever tab is open
+  document.querySelectorAll(".tabs").forEach(function (box) {
+    var row = box.querySelector(".tabbtns");
+    if (!row || row.querySelector(".tabcopy")) { return; }
+    var btn = document.createElement("button");
+    btn.className = "copy tabcopy";
+    btn.type = "button";
+    btn.textContent = "Copy";
+    copyTo(btn, function () {
+      var panes = box.querySelectorAll("pre[data-pane]");
+      for (var i = 0; i < panes.length; i++) {
+        if (getComputedStyle(panes[i]).display !== "none") { return panes[i].innerText; }
+      }
+      return "";
+    });
+    row.appendChild(btn);
   });
 
   // language tabs -------------------------------------------------------
