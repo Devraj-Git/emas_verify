@@ -14,8 +14,15 @@ class ErrorResponseSerializer(serializers.Serializer):
 class VerifyTextSerializer(serializers.Serializer):
     text = serializers.CharField(required=True,
                                  help_text="The exact plaintext that was signed")
-    signed_text = serializers.CharField(required=True,
-                                        help_text="Base64 of the CMS/PKCS#7 SignedData")
+    signed_text = serializers.CharField(
+        required=True,
+        help_text="Base64 of the CMS/PKCS#7 SignedData, or of a raw "
+                  "SHA256withRSA signature (send `serial` with a raw signature)")
+    serial = serializers.CharField(
+        required=False, allow_blank=True,
+        help_text="Certificate serial (hex) of the signing certificate. Required for a "
+                  "raw signature, which carries no certificate; optional for CMS, "
+                  "where it must match the certificate inside the signature")
 
 
 class VerifyPdfSerializer(serializers.Serializer):
@@ -47,10 +54,14 @@ class VerifyTextResponseSerializer(serializers.Serializer):
     status = serializers.CharField()
     valid = serializers.BooleanField(help_text="True when all checks pass")
     kind = serializers.CharField(help_text="text")
+    signature_format = serializers.CharField(help_text="cms or raw")
+    registered = serializers.BooleanField(
+        help_text="False when no public key is registered for the signing certificate")
     verification_id = serializers.CharField(help_text="Traceable id of this verification")
     verified_at = serializers.DateTimeField(help_text="Server time of the verification")
     signer = SignerSerializer()
-    owner = OwnerSerializer()
+    owner = OwnerSerializer(allow_null=True,
+                            help_text="Signer owner, or null when no key is registered")
     self = serializers.BooleanField(help_text="The token owner owns the signing key")
     results = VerificationResultSerializer(many=True)
 
@@ -63,7 +74,13 @@ class PdfSignatureSerializer(serializers.Serializer):
     cert_ok = serializers.BooleanField()
     revoked = serializers.BooleanField()
     cert_expired = serializers.BooleanField()
-    owner = OwnerSerializer()
+    registered = serializers.BooleanField(
+        help_text="False when no public key is registered for the signing certificate")
+    owner = OwnerSerializer(allow_null=True,
+                            help_text="Signer owner, or null when the key is unknown")
+    verifiable = serializers.BooleanField(
+        help_text="False when no registered public key was found for this signature")
+    error_code = serializers.CharField(allow_null=True, help_text="Why it could not be verified")
 
 
 class VerifyPdfResponseSerializer(serializers.Serializer):
@@ -73,7 +90,8 @@ class VerifyPdfResponseSerializer(serializers.Serializer):
     verification_id = serializers.CharField(help_text="Traceable id of this verification")
     verified_at = serializers.DateTimeField(help_text="Server time of the verification")
     signatures = PdfSignatureSerializer(many=True)
-    signed_by_owner = serializers.BooleanField(help_text="All signatures belong to one user")
+    signed_by_owner = serializers.BooleanField(
+        help_text="Every signature is verifiable and belongs to one user")
     self = serializers.BooleanField()
 
 

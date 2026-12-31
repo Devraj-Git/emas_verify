@@ -23,7 +23,7 @@ ERR_429 = OpenApiResponse(ErrorResponseSerializer, "Rate limit hit")
 VALID_TEXT_EXAMPLE = OpenApiExample(
     "Valid signature",
     value={
-        "status": "success", "valid": True,
+        "status": "success", "valid": True, "signature_format": "cms",
         "signer": {"serial": "1A2B3C", "subject": "CN=Ram Sharma, O=Org"},
         "owner": {"user_id": 12, "username": "ram", "email": "ram@org.np",
                   "full_name": "Ram Sharma"},
@@ -53,6 +53,14 @@ SIGNED_TEXT_REQUEST = OpenApiExample(
     "Signed text request",
     value={"text": "hello signed world",
            "signed_text": "MIIF...base64 of CMS SignedData..."},
+    request_only=True,
+)
+
+RAW_TEXT_REQUEST = OpenApiExample(
+    "Raw signature request (no CMS wrapper)",
+    value={"text": "hello signed world",
+           "signed_text": "base64 of the raw SHA256withRSA signature",
+           "serial": "1A2B3C"},
     request_only=True,
 )
 
@@ -113,8 +121,12 @@ class VerifyTextView(APIView):
         tags=["Text/CMS Verification"],
         summary="Verify signed text",
         description=(
-            "Verifies a CMS/PKCS#7 signature (base64) over plain text against the public "
-            "key registered for the signing certificate's serial number.\n\n"
+            "Verifies a signature (base64) over plain text against the public key "
+            "registered for the signing certificate's serial number.\n\n"
+            "Two signature formats are accepted: a CMS/PKCS#7 SignedData blob, whose "
+            "signing certificate is read from the signature itself, and a raw "
+            "SHA256withRSA signature, which carries no certificate - send the signing "
+            "certificate's `serial` with it.\n\n"
             "A failed verification is a normal verdict: `200` with `valid: false`. "
             "Non-2xx means malformed input, missing permission or an unknown/revoked key."
         ),
@@ -124,7 +136,8 @@ class VerifyTextView(APIView):
             400: ERR_400, 401: ERR_401, 403: ERR_403,
             404: ERR_404, 409: ERR_409, 429: ERR_429,
         },
-        examples=[SIGNED_TEXT_REQUEST, VALID_TEXT_EXAMPLE, INVALID_TEXT_EXAMPLE],
+        examples=[SIGNED_TEXT_REQUEST, RAW_TEXT_REQUEST, VALID_TEXT_EXAMPLE,
+                  INVALID_TEXT_EXAMPLE],
         parameters=[OpenApiParameter(
             "identity", str, OpenApiParameter.QUERY,
             description="`full` (default) returns username/email/full_name of the signer; "
@@ -139,6 +152,7 @@ class VerifyTextView(APIView):
         body = verify_text(
             text=data["text"],
             signed_text=data["signed_text"],
+            serial=data.get("serial"),
             user=request.user,
             token=token,
             ip=request.META.get("REMOTE_ADDR"),
@@ -158,11 +172,13 @@ class VerifyPdfView(APIView):
         tags=["PDF Verification"],
         summary="Verify a signed PDF",
         description=(
-            "Verifies every signature field in the uploaded PDF. Each signature resolves "
-            "its own public key by the certificate serial inside it, so documents signed "
-            "with an older (still trusted) key keep verifying.\n\n"
+            "Verifies every signature in the uploaded PDF, in document order. Each "
+            "signature resolves its own public key by the certificate serial inside it, "
+            "so documents signed with an older (still trusted) key keep verifying.\n\n"
             "A valid PDF with no signature returns `200` with `valid: false` and an empty "
-            "`signatures` list."
+            "`signatures` list. If one signature cannot be attributed to a registered "
+            "key its entry carries `verifiable: false` and an `error_code` instead of "
+            "owner details; the other signatures are still reported."
         ),
         request=VerifyPdfSerializer,
         responses={

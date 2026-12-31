@@ -97,6 +97,7 @@ nav.main a:hover{color:var(--text);background:var(--bg-soft);text-decoration:non
 .grid{display:grid;gap:16px}
 .grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid>*,.two>*,.foot .cols>*{min-width:0}
 .card{background:var(--bg-elev);border:1px solid var(--border);border-radius:var(--radius);
       padding:20px 20px 18px}
 .card h3{margin:0 0 6px;font-size:15.5px;letter-spacing:-.1px}
@@ -132,7 +133,7 @@ tr:last-child td{border-bottom:none}
 .tabbtn[aria-selected="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 
 /* -------------------------------------------------------------- two col */
-.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
 .note{border-left:3px solid var(--accent);background:var(--bg-soft);padding:12px 16px;
       border-radius:0 8px 8px 0;font-size:14.5px;margin:16px 0}
 .steps{counter-reset:s;list-style:none;padding:0;margin:0}
@@ -145,7 +146,7 @@ tr:last-child td{border-bottom:none}
 
 /* -------------------------------------------------------------- footer */
 footer.foot{border-top:1px solid var(--border);background:var(--bg-soft);padding:36px 0 28px}
-.foot .cols{display:grid;grid-template-columns:2fr 1fr 1fr;gap:28px}
+.foot .cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:28px}
 .foot h5{margin:0 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .foot a{display:block;padding:3px 0;font-size:14px}
 .foot .legal{margin-top:26px;padding-top:18px;border-top:1px solid var(--border);
@@ -154,8 +155,8 @@ footer.foot{border-top:1px solid var(--border);background:var(--bg-soft);padding
 /* ----------------------------------------------------------- responsive */
 @media (max-width:960px){
   .grid.cols-3{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .two{grid-template-columns:1fr}
-  .foot .cols{grid-template-columns:1fr 1fr}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .foot .cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
 @media (max-width:760px){
   nav.main{display:none;position:absolute;top:62px;left:0;right:0;background:var(--bg-elev);
@@ -165,9 +166,24 @@ footer.foot{border-top:1px solid var(--border);background:var(--bg-soft);padding
   .top .actions .hide-sm{display:none}
   .hero{padding:48px 0 40px}
   .section{padding:44px 0}
-  .grid.cols-3,.grid.cols-2{grid-template-columns:1fr}
-  .foot .cols{grid-template-columns:1fr}
-  pre{font-size:12.5px}
+  .grid.cols-3,.grid.cols-2{grid-template-columns:minmax(0,1fr)}
+  .foot .cols{grid-template-columns:minmax(0,1fr)}
+  pre{font-size:12.5px;max-width:100%}
+  table{font-size:13px}
+  .tablewrap{-webkit-overflow-scrolling:touch}
+}
+@media (max-width:480px){
+  .wrap{padding:0 16px}
+  .top .inner{gap:10px}
+  .hero{padding:36px 0 30px}
+  .hero h1{font-size:clamp(26px,7.6vw,34px);letter-spacing:-.5px;max-width:100%}
+  .hero p.lead{font-size:16px}
+  .section{padding:36px 0}
+  .section h2{font-size:24px}
+  .cta .btn{flex:1 1 auto;justify-content:center}
+  .meta{gap:10px 16px}
+  table{font-size:12.5px}
+  th,td{padding:9px 10px}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -214,7 +230,7 @@ footer.foot{border-top:1px solid var(--border);background:var(--bg-soft);padding
 <!-- ------------------------------------------------------------- hero -->
 <section class="hero">
   <div class="wrap">
-    <span class="badge">API v1.0.0 · REST / JSON</span>
+    <span class="badge">API v1.2.0 · REST / JSON</span>
     <h1>Digital Signature Verification API</h1>
     <p class="lead">Securely verify digital signatures, validate document integrity, and establish
       certificate trust through a reliable developer-friendly API.</p>
@@ -728,6 +744,15 @@ Console.WriteLine(doc.RootElement.GetProperty("valid").GetBoolean());</pre>
       <table>
         <thead><tr><th>Version</th><th>Change</th></tr></thead>
         <tbody>
+          <tr><td><code>1.2.0</code></td><td>A signature whose certificate has no p7b here is verified
+            automatically from the certificate inside it, accepted only when the chain reaches
+            a built-in trust root (self-signed never passes). Verdicts then carry
+            <code>registered: false</code>, <code>owner: null</code>, <code>self: false</code>.</td></tr>
+          <tr><td><code>1.1.0</code></td><td>Raw (non-CMS) SHA256withRSA text signatures via an optional
+            <code>serial</code>; <code>signature_format</code> added to text verdicts. PDF signatures
+            paired per /ByteRange in document order, nested signature fields found, and partial
+            verdicts (<code>verifiable</code>, <code>error_code</code>) when one key is unknown or
+            revoked.</td></tr>
           <tr><td><code>1.0.0</code></td><td>Text and PDF verification, multi-key public key registry,
             scoped API tokens, users, audit logging, OpenAPI 3 schema.</td></tr>
           <tr><td>additive</td><td><code>verification_id</code> and <code>verified_at</code> added to
@@ -808,7 +833,7 @@ Console.WriteLine(doc.RootElement.GetProperty("valid").GetBoolean());</pre>
       </div>
     </div>
     <div class="legal">
-      <span>Dsigner Verify · API v1.0.0</span>
+      <span>Dsigner Verify · API v1.2.0</span>
       <span>Radiant Nepal</span>
     </div>
   </div>

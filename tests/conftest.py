@@ -5,7 +5,7 @@ import datetime
 import pytest
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.serialization import pkcs7
 from cryptography.x509.oid import NameOID
 from django.contrib.auth import get_user_model
@@ -76,6 +76,11 @@ class CertChain:
             .add_certificate(self.ca)
             .sign(serialization.Encoding.DER, [])
         )
+        return base64.b64encode(sig).decode()
+
+    def sign_text_raw(self, text: str) -> str:
+        """A raw SHA256withRSA signature (no CMS wrapper), as `signRaw` returns."""
+        sig = self.leaf_key.sign(text.encode(), padding.PKCS1v15(), hashes.SHA256())
         return base64.b64encode(sig).decode()
 
 

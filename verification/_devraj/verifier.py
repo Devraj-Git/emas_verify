@@ -13,7 +13,7 @@ from cryptography.hazmat.backends import default_backend
 
 
 class VerifyData(object):
-    def __init__(self, trustedCerts=None, systemCertsPath=None):
+    def __init__(self, trustedCerts=None, systemCertsPath=None, intermediateCerts=None):
         certs = None
         if trustedCerts is not None:
             certs = []
@@ -31,10 +31,58 @@ class VerifyData(object):
                 if pem.detect(cert_bytes):
                     _, _, cert_bytes = pem.unarmor(cert_bytes)
                 certs.append(x509.Certificate.load(cert_bytes))
+        self.certs = certs or []
+        # Extra chain material (issuing CAs) that is not a trust anchor itself.
+        self.intermediates = []
+        for cert_bytes in intermediateCerts or []:
+            if pem.detect(cert_bytes):
+                _, _, cert_bytes = pem.unarmor(cert_bytes)
+            self.intermediates.append(x509.Certificate.load(cert_bytes))
         self.context = ValidationContext(certs)
 
+    def _verify_raw(self, signature, datau):
+        """Verify a raw RSA PKCS#1 v1.5 signature over SHA-256 of datau."""
+        if isinstance(datau, str):
+            datau = datau.encode("utf-8")
+        for cert in self.certs:
+            try:
+                public_key = cx509.load_pem_x509_certificate(
+                    pem.armor("CERTIFICATE", cert.dump()), default_backend()
+                ).public_key()
+                public_key.verify(
+                    signature,
+                    datau,
+                    padding.PKCS1v15(),
+                    hashes.SHA256(),
+                )
+            except Exception:
+                continue
+            othercerts = [c for c in self.certs if c is not cert] + self.intermediates
+            validator = CertificateValidator(
+                cert, othercerts, validation_context=self.context
+            )
+            try:
+                validator.validate_usage(set(["digital_signature"]))
+                certok = True
+            except Exception:
+                certok = False
+            cert_name = cert.native["tbs_certificate"]["subject"].get(
+                "common_name", "Invalid Name"
+            )
+            return (True, True, certok, cert_name)
+        return (False, False, False, "Invalid Name")
+
     def verify(self, datas, datau):
-        signed_data = cms.ContentInfo.load(datas)["content"]
+        content_info = None
+        try:
+            content_info = cms.ContentInfo.load(datas)
+            if content_info["content_type"].native != "signed_data":
+                content_info = None
+        except Exception:
+            content_info = None
+        if content_info is None:
+            return self._verify_raw(datas, datau)
+        signed_data = content_info["content"]
         # signed_data.debug()
 
         signature = signed_data["signer_infos"][0]["signature"].native
@@ -99,6 +147,7 @@ class VerifyData(object):
                 signatureok = False
         else:
             raise ValueError("Unknown signature algorithm")
+        othercerts = othercerts + self.intermediates
         validator = CertificateValidator(
             cert, othercerts, validation_context=self.context
         )
@@ -113,6 +162,6 @@ class VerifyData(object):
         return (hashok, signatureok, certok, cert.native["tbs_certificate"]["subject"].get('common_name', 'Invalid Name'))
 
 
-def verify(datas, datau, certs, systemCertsPath=None):
-    cls = VerifyData(certs, systemCertsPath)
+def verify(datas, datau, certs, systemCertsPath=None, intermediateCerts=None):
+    cls = VerifyData(certs, systemCertsPath, intermediateCerts)
     return cls.verify(datas, datau)

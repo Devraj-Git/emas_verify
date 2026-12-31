@@ -11,7 +11,7 @@ def _index_payload(request):
     base = request.build_absolute_uri("/").rstrip("/")
     return {
         "service": "Dsigner Verify",
-        "version": "1.0.0",
+        "version": "1.2.0",
         "docs": f"{base}/api/docs/",
         "redoc": f"{base}/api/redoc/",
         "schema": f"{base}/api/schema/",
